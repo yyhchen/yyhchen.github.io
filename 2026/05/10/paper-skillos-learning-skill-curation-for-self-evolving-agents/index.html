@@ -26,11 +26,14 @@
 <meta property="og:site_name" content="yhchen&#39;s blog">
 <meta property="og:description" content="SkillOS 把技能库的管理权从人工编写和启发式规则手里接了过来：用 GRPO 训出一个独立的 skill curator，让它看着 agent 的过往经验决定 insert &#x2F; update &#x2F; delete，从轨迹里提取、更新、删除技能（skill）——executor 一个参数不动，agent 在不重新训练 executor 的前提下实现自我进化。">
 <meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_45b9735c0d148763ab4ad28cba5852c41b525031c6f2f537a136dc7836071c63.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_a4096b5f0f101bd559dc301875a4b2d657caa286d966e45e88dd68ed2bb90b1f.png">
 <meta property="article:published_time" content="2026-05-10T13:13:17.000Z">
-<meta property="article:modified_time" content="2026-11-19T15:59:34.000Z">
+<meta property="article:modified_time" content="2026-11-25T12:08:57.000Z">
 <meta property="article:author" content="yhchen">
 <meta property="article:tag" content="Paper精读">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/paper-reading/img_45b9735c0d148763ab4ad28cba5852c41b525031c6f2f537a136dc7836071c63.png">
   
   
   
@@ -352,6 +355,8 @@
 </div></div><hr />
 <h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
 <h3 id="系统架构双-agent-设计"><a class="markdownIt-Anchor" href="#系统架构双-agent-设计"></a> 系统架构（双 Agent 设计）</h3>
+<p><img src="/img/paper-reading/img_45b9735c0d148763ab4ad28cba5852c41b525031c6f2f537a136dc7836071c63.png" srcset="/img/loading.gif" lazyload alt="图 2｜SkillOS 的双智能体架构与技能库训练流程" /></p>
+<p><em>图 2｜SkillOS 的双智能体架构与技能库训练流程。 <a target="_blank" rel="noopener" href="https://arxiv.org/html/2605.06614v1/#S3.F2">来源</a></em></p>
 <figure class="highlight css"><div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs css">任务序列 → <span class="hljs-selector-attr">[Executor (冻结)]</span> → 轨迹 → <span class="hljs-selector-attr">[Curator (可训练)]</span> → 更新 SkillRepo<br>                 ↑                                      ↓<br>                 └──────── 检索相关技能 ←───────────────┘<br></code></pre></td></tr></table></div></figure>
 <ul>
 <li>
@@ -429,6 +434,8 @@
 </tbody>
 </table></div>
 <h3 id="泛化性实验"><a class="markdownIt-Anchor" href="#泛化性实验"></a> 泛化性实验</h3>
+<p><img src="/img/paper-reading/img_a4096b5f0f101bd559dc301875a4b2d657caa286d966e45e88dd68ed2bb90b1f.png" srcset="/img/loading.gif" lazyload alt="图 3｜不同模型上的跨任务泛化结果" /></p>
+<p><em>图 3｜不同模型上的跨任务泛化结果。 <a target="_blank" rel="noopener" href="https://arxiv.org/html/2605.06614v1/#S4.F3">来源</a></em></p>
 <ul>
 <li>
 <p><strong>跨 executor</strong>：训练时用 Qwen3-8B 做 executor，测试时换 Qwen3-32B、Gemini-2.5-Pro，均保持提升</p>

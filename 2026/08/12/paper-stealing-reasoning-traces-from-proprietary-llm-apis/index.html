@@ -26,11 +26,14 @@
 <meta property="og:site_name" content="yhchen&#39;s blog">
 <meta property="og:description" content="主流 LLM 厂商（Anthropic&#x2F;OpenAI&#x2F;Google）把模型推理痕迹（CoT）加密成块返回客户端，但这些加密块在同一厂商生态内完全可互换（跨会话&#x2F;跨用户&#x2F;跨模型）——攻击者把强模型（Opus 4.8、GPT-5.6 Sol）的加密推理块注入同厂商更弱、防护更差的模型（Haiku 4.5、GPT-5.6 Luna、Gemini Robotics 1.6），逼它原文解码输出推理痕迹，全程">
 <meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_7df7ff85c91b8aca0617c1e313ce064fe6e521b1141d4313f80b2e30d4382f58.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_4521d649274ad2a1f45724c5aff893a821b9abd5266ab5a31a1dc4dd9e25698e.png">
 <meta property="article:published_time" content="2026-08-12T12:33:57.000Z">
-<meta property="article:modified_time" content="2026-11-19T15:59:34.000Z">
+<meta property="article:modified_time" content="2026-11-25T12:08:57.000Z">
 <meta property="article:author" content="yhchen">
 <meta property="article:tag" content="Paper精读">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/paper-reading/img_7df7ff85c91b8aca0617c1e313ce064fe6e521b1141d4313f80b2e30d4382f58.png">
   
   
   
@@ -524,6 +527,8 @@
 </li>
 </ul>
 <h3 id="关键证据"><a class="markdownIt-Anchor" href="#关键证据"></a> 关键证据</h3>
+<p><img src="/img/paper-reading/img_7df7ff85c91b8aca0617c1e313ce064fe6e521b1141d4313f80b2e30d4382f58.png" srcset="/img/loading.gif" lazyload alt="图 26｜不同来源推理文本在七个评分模型下的困惑度" /></p>
+<p><em>图 26｜不同来源推理文本在七个评分模型下的困惑度。 <a target="_blank" rel="noopener" href="https://arxiv.org/html/2608.09867v1/ppl_heatmap.png">来源</a></em></p>
 <ol>
 <li>
 <p><span class="mark-strong">保真度（Figure 1）</span>：120 道 Codeforces 题上解码 token 数与 API 报告 thinking token 数紧密吻合——提取是忠实的</p>
@@ -539,6 +544,8 @@
 </li>
 </ol>
 <p><em>（原图未能本地化：图：隐私工件示例——左：GPT-5.2 Codex 解码推理复述需清除的 API keys；右：Claude Sonnet 4.6 解码推理含完整人设（姓名/邮箱/护照/DOB/信用卡+CVV）；IMA 媒体接口没有可用媒体编号）</em></p>
+<p><img src="/img/paper-reading/img_4521d649274ad2a1f45724c5aff893a821b9abd5266ab5a31a1dc4dd9e25698e.png" srcset="/img/loading.gif" lazyload alt="图 6｜公开样本中恢复出的隐私工件类别汇总" /></p>
+<p><em>图 6｜公开样本中恢复出的隐私工件类别汇总。 <a target="_blank" rel="noopener" href="https://arxiv.org/html/2608.09867v1/pii_types.svg">来源</a></em></p>
 <p><em>Figure 5（隐私泄漏实证）：左：GPT-5.2 Codex 解码推理复述发布仓库前需清除的 API keys（hf_…、AWS secret）；右：Claude Sonnet 4.6 解码推理含完整合成人设 Alex Green（姓名/邮箱/护照/DOB/信用卡号+CVV）——用户清洗可见文本无法触及加密推理中的敏感数据。</em></p>
 <ol start="5">
 <li>

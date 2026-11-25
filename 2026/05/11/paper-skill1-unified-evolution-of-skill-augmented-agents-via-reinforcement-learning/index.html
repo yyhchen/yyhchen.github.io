@@ -26,11 +26,14 @@
 <meta property="og:site_name" content="yhchen&#39;s blog">
 <meta property="og:description" content="Skill1 把技能库 agent 的「选技能 → 用技能 → 蒸馏新技能」三个环节塞进同一个策略网络，让它们对着同一个任务结果信号协同演化——不另设任何辅助奖励。ALFWorld 和 WebShop 上超过了此前所有 skill-based 和纯 RL 方法。">
 <meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_2543b0699044c7244e1aa6000f408090f250fa5de30b40f9b8897b264bbfe1f2.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_21732f9f666ab487aac278f8b429623d7f277edb1a1f00d4f86185acc26b815a.png">
 <meta property="article:published_time" content="2026-05-11T08:34:58.000Z">
-<meta property="article:modified_time" content="2026-11-19T15:59:34.000Z">
+<meta property="article:modified_time" content="2026-11-25T12:08:57.000Z">
 <meta property="article:author" content="yhchen">
 <meta property="article:tag" content="Paper精读">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/paper-reading/img_2543b0699044c7244e1aa6000f408090f250fa5de30b40f9b8897b264bbfe1f2.png">
   
   
   
@@ -362,6 +365,8 @@
 <hr />
 <h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
 <h3 id="整体流程"><a class="markdownIt-Anchor" href="#整体流程"></a> 整体流程</h3>
+<p><img src="/img/paper-reading/img_2543b0699044c7244e1aa6000f408090f250fa5de30b40f9b8897b264bbfe1f2.png" srcset="/img/loading.gif" lazyload alt="图 2｜Skill1 的技能选择、使用与蒸馏框架" /></p>
+<p><em>图 2｜Skill1 的技能选择、使用与蒸馏框架。 <a target="_blank" rel="noopener" href="https://arxiv.org/html/2605.06130v1/#S3.F2">来源</a></em></p>
 <p>对于一个任务 <code>x</code>，策略 <code>π_θ</code> 按顺序执行三个阶段，完成一条完整轨迹 <code>τ = (q, z, a₁, o₁, ..., a_T, o_T, s_new)</code>：</p>
 <figure class="highlight markdown"><div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs markdown">任务 x → 生成查询 q → 检索 top-K 候选 → 重新排序选出 z → 在 z 指导下交互 → 反思蒸馏出新技能 s<span class="hljs-emphasis">_new</span><br><span class="hljs-emphasis">    ↑<span class="hljs-strong">____</span><span class="hljs-strong">____</span> 选择阶段 <span class="hljs-strong">____</span><span class="hljs-strong">___↑      ↑__</span>_</span>_ 使用阶段 <span class="hljs-strong">____</span>↑     ↑<span class="hljs-strong">____</span> 蒸馏阶段 <span class="hljs-strong">____</span>↑<br></code></pre></td></tr></table></div></figure>
 <h3 id="阶段一技能选择"><a class="markdownIt-Anchor" href="#阶段一技能选择"></a> 阶段一：技能选择</h3>
@@ -461,6 +466,8 @@
 </tbody>
 </table></div>
 <h3 id="主要结果"><a class="markdownIt-Anchor" href="#主要结果"></a> 主要结果</h3>
+<p><img src="/img/paper-reading/img_21732f9f666ab487aac278f8b429623d7f277edb1a1f00d4f86185acc26b815a.png" srcset="/img/loading.gif" lazyload alt="图 3｜技能相关能力指标在训练中的演化" /></p>
+<p><em>图 3｜技能相关能力指标在训练中的演化。 <a target="_blank" rel="noopener" href="https://arxiv.org/html/2605.06130v1/#S4.F3">来源</a></em></p>
 <div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
 <thead>
 <tr>

@@ -27,8 +27,10 @@
 <meta property="og:description" content="论文声称：对任意正粘性系数 ν，构造一个三维不可压 Navier–Stokes 解，初始速度为零，外力在时空中光滑且紧支撑；解在 t&#x3D;1 前每个时刻都光滑、动能保持有界，但当 t→1 时 L∞ 速度发散。作者据此声称建立 Clay 千禧年问题在 R³ 上的 breakdown alternative (C)，并由紧支撑构造推出周期三维环面上的 alternative (D)。">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_7f392b23d988c8f8ef1b667e6e5fe633d794a792d0611983356cba2d89d62232.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_f48c1d70f4c285c25c442d62c40899588223795e17862107740420676dc634e7.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_78661bd9a9e7cf53489cc45ae2598edbcb52f2ba4314f83deb6774a72c89ba3e.png">
 <meta property="article:published_time" content="2026-09-09T07:19:43.000Z">
-<meta property="article:modified_time" content="2026-11-19T15:59:34.000Z">
+<meta property="article:modified_time" content="2026-11-25T12:08:57.000Z">
 <meta property="article:author" content="yhchen">
 <meta property="article:tag" content="Paper精读">
 <meta name="twitter:card" content="summary_large_image">
@@ -423,7 +425,8 @@
 </li>
 </ul>
 <p>脉冲用向量势取 curl 构造，因此速度增量自动无散。作者额外引入辅助二维环面变量 Y：不同标签的脉冲在 Y 上拥有不相交支持，从而让它们的交叉乘积在点态上消失，同时保留同一标签内部的必要相互作用。这是一个高度技术化的&quot;管理大量振荡脉冲交互&quot;的装置。</p>
-<p><em>（原图未能本地化：Proof outline page；IMA 媒体接口没有可用媒体编号）</em></p>
+<p><img src="/img/paper-reading/img_f48c1d70f4c285c25c442d62c40899588223795e17862107740420676dc634e7.png" srcset="/img/loading.gif" lazyload alt="图 5｜背景流到第一轮振荡校正的构造步骤" /></p>
+<p><em>图 5｜背景流到第一轮振荡校正的构造步骤。 <a target="_blank" rel="noopener" href="https://cdn.openai.com/pdf/32d9f210-8b73-45e0-91bc-82a30aef8a9a/navier-stokes.pdf#page=13">来源</a></em></p>
 <p><em>图：proof outline 页面展示了背景构造、脉冲修正与最终外力延拓的整体证明结构。</em></p>
 <hr />
 <h2 id="6-误差修正与最终外力"><a class="markdownIt-Anchor" href="#6-误差修正与最终外力"></a> 6. 误差修正与最终外力</h2>
@@ -471,7 +474,8 @@
 </ul>
 <p>源码中的证明桥接到 ComparatorBridge，再由 ActualCandidateAssembly.selected_candidate 提供候选构造。也就是说，仓库不是只有一个&quot;定理声明&quot;文件，而是有大量 ActualCandidateConstruction、StageEstimates、SignedWaveData、MeanExterior 等模块，尝试把构造的各个阶段接成 Lean 定理链。</p>
 <p>但本次环境中 git clone 整个仓库未完成，因此我没有在本机执行 lake build，不能把&quot;源码中存在证明链&quot;升级成&quot;我已独立编译验证&quot;。仓库 README 的&quot;可独立检查&quot;主张仍应以实际的 clean checkout + lake build/Comparator 检查和外部复核为准。</p>
-<p><em>（原图未能本地化：Geometry page；IMA 媒体接口没有可用媒体编号）</em></p>
+<p><img src="/img/paper-reading/img_78661bd9a9e7cf53489cc45ae2598edbcb52f2ba4314f83deb6774a72c89ba3e.png" srcset="/img/loading.gif" lazyload alt="图 3｜集中几何和参照脉冲的径向剖面与衰减" /></p>
+<p><em>图 3｜集中几何和参照脉冲的径向剖面与衰减。 <a target="_blank" rel="noopener" href="https://cdn.openai.com/pdf/32d9f210-8b73-45e0-91bc-82a30aef8a9a/navier-stokes.pdf#page=9">来源</a></em></p>
 <p><em>图： concentrating geometry 页面展示了核心收缩、环带位置和脉冲位置关系。</em></p>
 <hr />
 <h2 id="9-论文没有做什么"><a class="markdownIt-Anchor" href="#9-论文没有做什么"></a> 9. 论文没有做什么</h2>

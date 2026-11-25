@@ -26,11 +26,14 @@
 <meta property="og:site_name" content="yhchen&#39;s blog">
 <meta property="og:description" content="提出 Lookahead Sparse Attention (LSA)：backbone 的主要计算路径不动，只用一个独立的 Neural Memory Indexer 在解码时主动预测并只取回 query-critical 的历史 KV chunk，将 GPU KV cache 占用压缩至完整上下文的 13.5%（500K 长度下达 90%），同时平均准确率反而 +0.6%——这个“反而”不是运">
 <meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_07a04a3314154e20bec85d4cfbe54e99c99bb11c7012ef6e8c60755662e7cc30.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_7f2cb9b4244c2be2e9df73ea7ba40fe723a5f91a8d7f27d19387f33265132090.png">
 <meta property="article:published_time" content="2026-06-13T06:44:27.000Z">
-<meta property="article:modified_time" content="2026-11-19T15:59:34.000Z">
+<meta property="article:modified_time" content="2026-11-25T12:08:57.000Z">
 <meta property="article:author" content="yhchen">
 <meta property="article:tag" content="Paper精读">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/paper-reading/img_07a04a3314154e20bec85d4cfbe54e99c99bb11c7012ef6e8c60755662e7cc30.png">
   
   
   
@@ -355,6 +358,8 @@
 </div></div><hr />
 <h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
 <h3 id="组件1memory-indexer-架构"><a class="markdownIt-Anchor" href="#组件1memory-indexer-架构"></a> 组件1：Memory Indexer 架构</h3>
+<p><img src="/img/paper-reading/img_07a04a3314154e20bec85d4cfbe54e99c99bb11c7012ef6e8c60755662e7cc30.png" srcset="/img/loading.gif" lazyload alt="图 2｜LSA 前瞻稀疏索引与标准 CSA 流程" /></p>
+<p><em>图 2｜LSA 前瞻稀疏索引与标准 CSA 流程。 <a target="_blank" rel="noopener" href="https://arxiv.org/html/2606.09079v1/#S1.F2">来源</a></em></p>
 <ul>
 <li>
 <p>完全复用 DeepSeek-V4 原生 Lightning Indexer 的架构设计，保持对 backbone 的最小修改</p>
@@ -435,6 +440,8 @@
 </li>
 </ul>
 <h3 id="核心结果"><a class="markdownIt-Anchor" href="#核心结果"></a> 核心结果</h3>
+<p><img src="/img/paper-reading/img_7f2cb9b4244c2be2e9df73ea7ba40fe723a5f91a8d7f27d19387f33265132090.png" srcset="/img/loading.gif" lazyload alt="图 1｜长上下文性能与硬件效率" /></p>
+<p><em>图 1｜长上下文性能与硬件效率。 <a target="_blank" rel="noopener" href="https://arxiv.org/html/2606.09079v1/#S0.F1">来源</a></em></p>
 <div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
 <thead>
 <tr>

@@ -27,8 +27,11 @@
 <meta property="og:description" content="DeepSeek-V4.1-Flash 的真正贡献不是把模型做小，而是把预填充计算、运行时 KV Cache、持久化 KV Cache、稀疏索引和部署重放当成一件事一起重新设计：CED 把 prefill 激活参数降到 8B，CSA2 + FP4 把全局 KV 压到每 token 890 bytes，SWA Bounded Replay 再把持久化 KV 压到 V4-Flash 的约 1&#x2F;8。整份">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_77c00a3548dbe5f940bd3fd932708dfc862831ff4f078ee52611b699a4b3029a.jpg">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_f950b968ab5c53e516c558b156b40ead3e1e8d1c1578c4d822d7e7e8a2e1df72.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_c848ead05f64d4c23231ecb5f7baee81541b6f69816fb465ede2713f8fc34774.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-reading/img_20afa304f07435462eb78fc39cd878b250343f0b4e4dde7c3b7917738016767d.png">
 <meta property="article:published_time" content="2026-09-11T05:57:46.000Z">
-<meta property="article:modified_time" content="2026-11-19T15:59:34.000Z">
+<meta property="article:modified_time" content="2026-11-25T12:08:57.000Z">
 <meta property="article:author" content="yhchen">
 <meta property="article:tag" content="Paper精读">
 <meta name="twitter:card" content="summary_large_image">
@@ -256,7 +259,7 @@
         
         
         
-          44 分钟
+          43 分钟
         
       </span>
     
@@ -432,8 +435,10 @@
 </ul>
 <p>这三种模式的分工里有一条关键区分：<strong><span class="mark-strong">缓存复用不等于索引复用</span></strong>。Reindex Mode 允许不同层在共享 KV 的同时各选各的关注位置，不至于所有层被迫用同一份检索结果；Reuse Mode 则把索引计算彻底跳过，把大多数层变成廉价的复用层。</p>
 <p>论文配置中，encoder 的 18 个 CSA2 层按 6 层一组，每组 1 个 Full + 5 个 Reuse；decoder 的 20 层按 4 层一组，第一组是 1 个 Full + 3 个 Reuse，后四组是 1 个 Reindex + 3 个 Reuse。每次 sparse attention 选 Top-512，SWA 窗口为 128。</p>
-<p><img src="/img/paper-reading/img_77c00a3548dbe5f940bd3fd932708dfc862831ff4f078ee52611b699a4b3029a.jpg" srcset="/img/loading.gif" lazyload alt="Figure 4：CSA2 的 Full、Reindex、Reuse 三种工作模式" /></p>
+<p><img src="/img/paper-reading/img_77c00a3548dbe5f940bd3fd932708dfc862831ff4f078ee52611b699a4b3029a.jpg" srcset="/img/loading.gif" lazyload alt="图 3｜DeepSeek-V4.1-Flash 整体架构" /></p>
 <p><em>图注：论文的整体架构图展示了 20 层 encoder + 20 层 decoder、CSA2 模式分组、SWA、Engram、DSpark 和层级稀疏索引器的组合。图中对应的是整体架构，而不是单独的 CSA2 流程图；CSA2 的三种模式见论文 Figure 4。</em></p>
+<p><img src="/img/paper-reading/img_f950b968ab5c53e516c558b156b40ead3e1e8d1c1578c4d822d7e7e8a2e1df72.png" srcset="/img/loading.gif" lazyload alt="图 4｜CSA2 的 Full、Reindex 与 Reuse 模式" /></p>
+<p><em>图 4｜CSA2 的 Full、Reindex 与 Reuse 模式。 <a target="_blank" rel="noopener" href="https://arxiv.org/pdf/2609.19969v1#page=10">来源</a></em></p>
 <h3 id="组件3hierarchical-sparse-indexer"><a class="markdownIt-Anchor" href="#组件3hierarchical-sparse-indexer"></a> 组件3：Hierarchical Sparse Indexer</h3>
 <p>跨层复用减少了索引次数，但第一个 Full 层仍需扫描全部可见上下文，后续 Reindex 层如果继续扫描全上下文，成本仍会随序列长度增长。层级索引器的做法是：</p>
 <ol>
@@ -454,7 +459,8 @@
 </li>
 </ol>
 <p>第一层仍然是随上下文增长的全范围扫描，但后续层的候选搜索空间在固定配置下与上下文长度近似无关。论文明确把该候选限制在训练和推理中都打开，避免出现“训练时看全上下文、推理时突然只能看候选池”的分布错配。</p>
-<p><em>（原图未能本地化：Figure 5：Hierarchical Sparse Indexer；IMA 媒体接口没有可用媒体编号）</em></p>
+<p><img src="/img/paper-reading/img_c848ead05f64d4c23231ecb5f7baee81541b6f69816fb465ede2713f8fc34774.png" srcset="/img/loading.gif" lazyload alt="图 5｜Hierarchical Sparse Indexer 分块与重用流程" /></p>
+<p><em>图 5｜Hierarchical Sparse Indexer 分块与重用流程。 <a target="_blank" rel="noopener" href="https://arxiv.org/pdf/2609.19969v1#page=11">来源</a></em></p>
 <p><em>图注：第一个 Full 层从全上下文建立 block 级候选池，后续 Reindex 层只在候选位置内重新选择 Top-K；这把大部分索引成本从随上下文线性增长改造成候选池受限的搜索。</em></p>
 <h3 id="组件4fp4-main-kv-cache"><a class="markdownIt-Anchor" href="#组件4fp4-main-kv-cache"></a> 组件4：FP4 Main KV Cache</h3>
 <p>V4.1-Flash 在训练中就使用 FP4 global KV cache，而不是只在部署阶段事后量化。论文声称性能损失很小，配合 CSA2 后把全局 KV 降到每 token <span class="mark-number">890 bytes</span>，约为 DeepSeek-V4-Flash 的 1/4、DeepSeek-V1 的 <span class="mark-number">1/437</span>。</p>
@@ -625,7 +631,8 @@
 </tbody>
 </table></div>
 <p>解读：V4.1-Flash Base 在代码和数学若干指标上已经超过 V4-Pro Base，但 LongBench-V2 仍明显落后 V4-Pro。这说明“更强的缓存效率”并不自动等价于“所有长上下文理解能力更强”；系统能处理更长输入，和模型是否能在长输入中稳定检索/推理，是两个不同问题。</p>
-<p><em>（原图未能本地化：Figure 1：KV Cache 压缩与 Agent benchmark 表现；IMA 媒体接口没有可用媒体编号）</em></p>
+<p><img src="/img/paper-reading/img_20afa304f07435462eb78fc39cd878b250343f0b4e4dde7c3b7917738016767d.png" srcset="/img/loading.gif" lazyload alt="图 1｜Agent 基准表现与各代 DeepSeek 的单 token 全局 KV 缓存" /></p>
+<p><em>图 1｜Agent 基准表现与各代 DeepSeek 的单 token 全局 KV 缓存。 <a target="_blank" rel="noopener" href="https://arxiv.org/pdf/2609.19969v1#page=1">来源</a></em></p>
 <p><em>图注：论文 Figure 1 同时展示 Agent benchmark 表现和不同 DeepSeek 代际的 global KV/token。V4.1-Flash 的核心卖点是：缓存占用大幅下降并没有伴随整体能力退化。</em></p>
 <h3 id="post-training-与-agent-结果"><a class="markdownIt-Anchor" href="#post-training-与-agent-结果"></a> Post-training 与 Agent 结果</h3>
 <div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
