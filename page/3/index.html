@@ -247,6 +247,74 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/09/02/paper-normalized-low-rank-adaptation/" target="_self">
+          Paper精读｜Normalized Low-Rank Adaptation
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/09/02/paper-normalized-low-rank-adaptation/" target="_self">
+        <div>
+          NoRA 发现：LoRA 早期训练效果很大程度上取决于随机初始化的下投影矩阵 A 的列范数；沿 rank 维度把 A 的每一列归一化，可以修正 LoRA 的隐式输入侧预条件器，使梯度规模更接近全参数微调，从而加快收敛、提升下游效果并减少遗忘。更实用的是，很多收益只需在初始化时做一次，因此可以用 NoRA-init，不改变普通 LoRA 的训练和部署接口。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-09-02 14:59" pubdate>
+              2026-09-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%8E%A8%E7%90%86%E6%95%88%E7%8E%87/" class="category-chain-item">模型架构与推理效率</a>
+  
+  
+    <span>></span>
+    
+  <a href="/categories/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%8E%A8%E7%90%86%E6%95%88%E7%8E%87/Paper/" class="category-chain-item">Paper</a>
+  
+  
+
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/Paper%E7%B2%BE%E8%AF%BB/">#Paper精读</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/08/31/paper-ttpo-test-time-policy-optimization/" target="_self">
           Paper精读｜TTPO: Test-Time Policy Optimization
         </a>
@@ -829,74 +897,6 @@
     <span>></span>
     
   <a href="/categories/%E8%AF%84%E6%B5%8B%E4%B8%8E%E9%AA%8C%E8%AF%81/Paper/" class="category-chain-item">Paper</a>
-  
-  
-
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/Paper%E7%B2%BE%E8%AF%BB/">#Paper精读</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/08/12/paper-stealing-reasoning-traces-from-proprietary-llm-apis/" target="_self">
-          Paper精读｜Stealing Reasoning Traces from Proprietary LLM APIs
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/08/12/paper-stealing-reasoning-traces-from-proprietary-llm-apis/" target="_self">
-        <div>
-          主流 LLM 厂商（Anthropic/OpenAI/Google）把模型推理痕迹（CoT）加密成块返回客户端，但这些加密块在同一厂商生态内完全可互换（跨会话/跨用户/跨模型）——攻击者把强模型（Opus 4.8、GPT-5.6 Sol）的加密推理块注入同厂商更弱、防护更差的模型（Haiku 4.5、GPT-5.6 Luna、Gemini Robotics 1.6），逼它原文解码输出推理痕迹，全程
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-08-12 20:33" pubdate>
-              2026-08-12
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%AE%89%E5%85%A8%E4%B8%8E%E5%8F%AF%E8%A7%A3%E9%87%8A%E6%80%A7/" class="category-chain-item">安全与可解释性</a>
-  
-  
-    <span>></span>
-    
-  <a href="/categories/%E5%AE%89%E5%85%A8%E4%B8%8E%E5%8F%AF%E8%A7%A3%E9%87%8A%E6%80%A7/Paper/" class="category-chain-item">Paper</a>
   
   
 
