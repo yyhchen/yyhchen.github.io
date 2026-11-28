@@ -19,18 +19,19 @@
   <meta name="author" content="yhchen">
   <meta name="keywords" content="">
   
-    <meta name="description" content="Kimi1.5 采取的训练流程: graph LR     A[预训练阶段] --&gt; B[普通SFT]     B --&gt; C[Long-CoT SFT]     C --&gt; D[强化学习]     D --&gt; E[Long2short 优化]          A:::pretrain     B:::sft     C:::longcot     D:::rl">
+    <meta name="description" content="拆解 Kimi k1.5 技术报告的完整五阶段训练管线（多模态预训练、冷却退火、长上下文激活、普通&#x2F;Long-CoT SFT、RL 与 Long2Short 优化），并辨析 Cooldown 与 SFT 的本质区别。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="kimi1.5 technical report">
 <meta property="og:url" content="https://yyhchen.github.io/2025/03/22/kimi1-5-technical-report/index.html">
 <meta property="og:site_name" content="yhchen&#39;s blog">
-<meta property="og:description" content="Kimi1.5 采取的训练流程: graph LR     A[预训练阶段] --&gt; B[普通SFT]     B --&gt; C[Long-CoT SFT]     C --&gt; D[强化学习]     D --&gt; E[Long2short 优化]          A:::pretrain     B:::sft     C:::longcot     D:::rl">
+<meta property="og:description" content="拆解 Kimi k1.5 技术报告的完整五阶段训练管线（多模态预训练、冷却退火、长上下文激活、普通&#x2F;Long-CoT SFT、RL 与 Long2Short 优化），并辨析 Cooldown 与 SFT 的本质区别。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2025-03-21T17:36:07.000Z">
 <meta property="article:modified_time" content="2025-05-03T09:13:37.919Z">
 <meta property="article:author" content="yhchen">
 <meta property="article:tag" content="RL">
 <meta property="article:tag" content="LLM">
+<meta property="article:tag" content="技术报告">
 <meta name="twitter:card" content="summary_large_image">
   
   
@@ -71,6 +72,7 @@
 
   
 <link rel="stylesheet" href="/css/paper-reading.css">
+<link rel="stylesheet" href="/css/blog-redesign.css">
 
 
 
@@ -103,7 +105,7 @@
   <header>
     
 
-<div class="header-inner" style="height: 70vh;">
+<div class="header-inner" style="height: 30vh;">
   <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
   <div class="container">
     <a class="navbar-brand" href="/">
@@ -137,45 +139,21 @@
           
           
             <li class="nav-item">
+              <a class="nav-link" href="/paper-reading/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>专题目录</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
               <a class="nav-link" href="/archives/" target="_self">
                 <i class="iconfont icon-archive-fill"></i>
                 <span>归档</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/paper-reading/" target="_self">
-                
-                <span>论文精读</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/categories/" target="_self">
-                <i class="iconfont icon-category-fill"></i>
-                <span>分类</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/tags/" target="_self">
-                <i class="iconfont icon-tags-fill"></i>
-                <span>标签</span>
               </a>
             </li>
           
@@ -217,7 +195,7 @@
 <div id="banner" class="banner" parallax=true
      style="background: url('/img/kimi1.5.png') no-repeat center center; background-size: cover;">
   <div class="full-bg-img">
-    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.45)">
       <div class="banner-text text-center fade-in-up">
         <div class="h2">
           
@@ -255,7 +233,7 @@
         
         
         
-          39 分钟
+          40 分钟
         
       </span>
     
@@ -285,6 +263,103 @@
   <div class="row nomargin-x">
     <div class="side-col d-none d-lg-block col-lg-2">
       
+  <aside class="sidebar category-bar" style="margin-right: -1rem">
+    
+
+
+
+
+
+<div class="category-list">
+  
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="技术解析"
+        id="heading-75f00ccdc27175516a52b9e15974995c" role="tab" data-toggle="collapse" href="#collapse-75f00ccdc27175516a52b9e15974995c"
+        aria-expanded="true"
+      >
+        技术解析
+        <span class="list-group-count">(6)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-75f00ccdc27175516a52b9e15974995c"
+           role="tabpanel" aria-labelledby="heading-75f00ccdc27175516a52b9e15974995c">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2025/04/18/%E9%9B%B6%E5%9F%BA%E7%A1%80%E5%85%A5%E9%97%A8RoPE/" title="零基础入门RoPE"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">零基础入门RoPE</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2025/04/14/%E5%A4%9A%E6%A8%A1%E6%80%81%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E6%80%BB%E7%BB%93/" title="多模态模型训练总结"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">多模态模型训练总结</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2025/04/02/DPO-vs-PPO/" title="DPO vs PPO"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">DPO vs PPO</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2025/03/22/kimi1-5-technical-report/" title="kimi1.5 technical report"
+           class="list-group-item list-group-item-action
+           active">
+          <span class="category-post">kimi1.5 technical report</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2025/03/15/RL-in-LLM/" title="RL_in_LLM"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">RL_in_LLM</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2024/09/25/pre-trained-%E7%AC%94%E8%AE%B0%E6%80%BB%E7%BB%93/" title="pre-trained 笔记总结"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">pre-trained 笔记总结</span>
+        </a>
+      
+    
+  </div>
+
+        
+      </div>
+    </div>
+  
+</div>
+
+
+  </aside>
+
 
     </div>
 
@@ -297,7 +372,13 @@
             
               <div class="markdown-body">
                 
-                <p><strong>Kimi1.5 采取的训练流程</strong>:</p>
+                <nav class="post-breadcrumb" aria-label="文章位置">
+    <a href="&#x2F;">首页</a>
+    <span class="bc-sep">/</span>
+    <a class="bc-current" href="&#x2F;#cat&#x3D;tech-notes">技术解析</a>
+    <span class="bc-kind is-note">技术解析</span>
+  </nav>
+<p><strong>Kimi1.5 采取的训练流程</strong>:</p>
 <pre><code class=" mermaid">graph LR
     A[预训练阶段] --&gt; B[普通SFT]
     B --&gt; C[Long-CoT SFT]
@@ -561,15 +642,8 @@
     
       <span class="category-chain">
         
-  <a href="/categories/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/" class="category-chain-item">强化学习</a>
+  <a href="/categories/%E6%8A%80%E6%9C%AF%E8%A7%A3%E6%9E%90/" class="category-chain-item">技术解析</a>
   
-  
-    <span>></span>
-    
-  <a href="/categories/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/Paper/" class="category-chain-item">Paper</a>
-  
-  
-
   
 
       </span>
@@ -586,6 +660,8 @@
         <a href="/tags/RL/" class="print-no-link">#RL</a>
       
         <a href="/tags/LLM/" class="print-no-link">#LLM</a>
+      
+        <a href="/tags/%E6%8A%80%E6%9C%AF%E6%8A%A5%E5%91%8A/" class="print-no-link">#技术报告</a>
       
     </div>
   
@@ -955,6 +1031,10 @@
   <script  src="/js/local-search.js" ></script>
 
 
+
+
+  
+<script src="/js/blog-home.js"></script>
 
 
 

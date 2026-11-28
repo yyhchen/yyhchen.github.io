@@ -59,6 +59,7 @@
 
   
 <link rel="stylesheet" href="/css/paper-reading.css">
+<link rel="stylesheet" href="/css/blog-redesign.css">
 
 
 
@@ -91,7 +92,7 @@
   <header>
     
 
-<div class="header-inner" style="height: 60vh;">
+<div class="header-inner" style="height: 30vh;">
   <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
   <div class="container">
     <a class="navbar-brand" href="/">
@@ -125,45 +126,21 @@
           
           
             <li class="nav-item">
+              <a class="nav-link" href="/paper-reading/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>专题目录</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
               <a class="nav-link" href="/archives/" target="_self">
                 <i class="iconfont icon-archive-fill"></i>
                 <span>归档</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/paper-reading/" target="_self">
-                
-                <span>论文精读</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/categories/" target="_self">
-                <i class="iconfont icon-category-fill"></i>
-                <span>分类</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/tags/" target="_self">
-                <i class="iconfont icon-tags-fill"></i>
-                <span>标签</span>
               </a>
             </li>
           
@@ -205,7 +182,7 @@
 <div id="banner" class="banner" parallax=true
      style="background: url('/img/bg.png') no-repeat center center; background-size: cover;">
   <div class="full-bg-img">
-    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.42)">
       <div class="banner-text text-center fade-in-up">
         <div class="h2">
           
@@ -247,10 +224,10 @@
     
     
     <div class="category row nomargin-x">
-      <a class="category-item collapsed
+      <a class="category-item 
           list-group-item category-item-action col-10 col-md-11 col-xm-11" title="智能体与Harness"
         id="heading-2ea67f00efc10b35155f366a42dd3333" role="tab" data-toggle="collapse" href="#collapse-2ea67f00efc10b35155f366a42dd3333"
-        aria-expanded="false"
+        aria-expanded="true"
       >
         智能体与Harness
         <span class="list-group-count"></span>
@@ -262,7 +239,7 @@
           <span>20</span>
         </a>
       
-      <div class="category-collapse collapse " id="collapse-2ea67f00efc10b35155f366a42dd3333"
+      <div class="category-collapse collapse show" id="collapse-2ea67f00efc10b35155f366a42dd3333"
            role="tabpanel" aria-labelledby="heading-2ea67f00efc10b35155f366a42dd3333">
         
         
@@ -412,175 +389,10 @@
     
     
     <div class="category row nomargin-x">
-      <a class="category-item collapsed
-          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="模型架构与推理效率"
-        id="heading-2b414557444ce743ae890d15692b8e1e" role="tab" data-toggle="collapse" href="#collapse-2b414557444ce743ae890d15692b8e1e"
-        aria-expanded="false"
-      >
-        模型架构与推理效率
-        <span class="list-group-count"></span>
-        <i class="iconfont icon-arrowright"></i>
-      </a>
-      
-        <a href="/categories/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%8E%A8%E7%90%86%E6%95%88%E7%8E%87/" class="category-count col-2 col-md-1 col-xm-1">
-          <i class="iconfont icon-articles"></i>
-          <span>16</span>
-        </a>
-      
-      <div class="category-collapse collapse " id="collapse-2b414557444ce743ae890d15692b8e1e"
-           role="tabpanel" aria-labelledby="heading-2b414557444ce743ae890d15692b8e1e">
-        
-        
-          
-          
-  <div class="category-post-list">
-    
-    
-  </div>
-
-          
-  
-    
-    
-    
-    <div class="category-sub row nomargin-x">
-      <a class="category-subitem collapsed
-          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
-        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
-        aria-expanded="false"
-      >
-        Paper
-        <span class="list-group-count"></span>
-        <i class="iconfont icon-arrowright"></i>
-      </a>
-      
-        <a href="/categories/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%8E%A8%E7%90%86%E6%95%88%E7%8E%87/Paper/" class="category-count col-2 col-md-1 col-xm-1">
-          <i class="iconfont icon-articles"></i>
-          <span>16</span>
-        </a>
-      
-      <div class="category-collapse collapse " id="collapse-d0a662a5235ecde30739fe50cf0de830"
-           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
-        
-        
-          
-  <div class="category-post-list">
-    
-    
-      
-      
-        <a href="/2026/11/27/paper-mixture-of-loops-transformer/" title="Paper精读｜Mixture-of-Loops Transformer"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜Mixture-of-Loops Transformer</span>
-        </a>
-      
-    
-      
-      
-        <a href="/2026/11/24/paper-glm-5-4-toward-generalized-coding-with-our-first-loop-transformer/" title="Paper精读｜GLM-5.4: Toward Generalized Coding with Our First Loop Transformer"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜GLM-5.4: Toward Generalized Coding with Our First Loop Transformer</span>
-        </a>
-      
-    
-      
-      
-        <a href="/2026/10/26/paper-a-fix-for-softmax-and-cross-entropy-2/" title="Paper精读｜A Fix for Softmax and Cross-Entropy"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜A Fix for Softmax and Cross-Entropy</span>
-        </a>
-      
-    
-      
-      
-        <a href="/2026/10/26/paper-a-fix-for-softmax-and-cross-entropy/" title="Paper精读｜A Fix for Softmax and Cross-Entropy"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜A Fix for Softmax and Cross-Entropy</span>
-        </a>
-      
-    
-      
-      
-        <a href="/2026/09/11/paper-deepseek-v4-1-flash-pushing-the-limits-of-kv-cache-compression/" title="Paper精读｜DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression</span>
-        </a>
-      
-    
-      
-      
-        <a href="/2026/09/02/paper-normalized-low-rank-adaptation/" title="Paper精读｜Normalized Low-Rank Adaptation"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜Normalized Low-Rank Adaptation</span>
-        </a>
-      
-    
-      
-      
-        <a href="/2026/08/29/paper-prefix-sliding-for-efficient-test-time-scaling/" title="Paper精读｜Prefix Sliding for efficient test-time scaling"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜Prefix Sliding for efficient test-time scaling</span>
-        </a>
-      
-    
-      
-      
-        <a href="/2026/08/21/paper-recirculation/" title="Paper精读｜Recirculation"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜Recirculation</span>
-        </a>
-      
-    
-      
-      
-        <a href="/2026/08/19/paper-proteus-incremental-memory-activation-for-long-context-sequence-modeling/" title="Paper精读｜Proteus: Incremental Memory Activation for Long-Context Sequence Modeling"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜Proteus: Incremental Memory Activation for Long-Context Sequence Modeling</span>
-        </a>
-      
-    
-      
-      
-        <a href="/2026/08/07/paper-mooncake-a-kvcache-centric-disaggregated-architecture-for-llm-serving/" title="Paper精读｜Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">Paper精读｜Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving</span>
-        </a>
-      
-    
-      
-      
-        <a href="/categories/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%8E%A8%E7%90%86%E6%95%88%E7%8E%87/Paper/" class="list-group-item list-group-item-action">
-          <span class="category-post">More...</span>
-        </a>
-        
-  </div>
-
-        
-      </div>
-    </div>
-  
-        
-      </div>
-    </div>
-  
-    
-    
-    
-    <div class="category row nomargin-x">
-      <a class="category-item collapsed
+      <a class="category-item 
           list-group-item category-item-action col-10 col-md-11 col-xm-11" title="强化学习与后训练"
         id="heading-29da1621cfec405f671ce94f3f329a14" role="tab" data-toggle="collapse" href="#collapse-29da1621cfec405f671ce94f3f329a14"
-        aria-expanded="false"
+        aria-expanded="true"
       >
         强化学习与后训练
         <span class="list-group-count"></span>
@@ -592,7 +404,7 @@
           <span>16</span>
         </a>
       
-      <div class="category-collapse collapse " id="collapse-29da1621cfec405f671ce94f3f329a14"
+      <div class="category-collapse collapse show" id="collapse-29da1621cfec405f671ce94f3f329a14"
            role="tabpanel" aria-labelledby="heading-29da1621cfec405f671ce94f3f329a14">
         
         
@@ -742,10 +554,175 @@
     
     
     <div class="category row nomargin-x">
-      <a class="category-item collapsed
+      <a class="category-item 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="模型架构与推理效率"
+        id="heading-2b414557444ce743ae890d15692b8e1e" role="tab" data-toggle="collapse" href="#collapse-2b414557444ce743ae890d15692b8e1e"
+        aria-expanded="true"
+      >
+        模型架构与推理效率
+        <span class="list-group-count"></span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+        <a href="/categories/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%8E%A8%E7%90%86%E6%95%88%E7%8E%87/" class="category-count col-2 col-md-1 col-xm-1">
+          <i class="iconfont icon-articles"></i>
+          <span>15</span>
+        </a>
+      
+      <div class="category-collapse collapse show" id="collapse-2b414557444ce743ae890d15692b8e1e"
+           role="tabpanel" aria-labelledby="heading-2b414557444ce743ae890d15692b8e1e">
+        
+        
+          
+          
+  <div class="category-post-list">
+    
+    
+  </div>
+
+          
+  
+    
+    
+    
+    <div class="category-sub row nomargin-x">
+      <a class="category-subitem collapsed
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
+        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
+        aria-expanded="false"
+      >
+        Paper
+        <span class="list-group-count"></span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+        <a href="/categories/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%8E%A8%E7%90%86%E6%95%88%E7%8E%87/Paper/" class="category-count col-2 col-md-1 col-xm-1">
+          <i class="iconfont icon-articles"></i>
+          <span>15</span>
+        </a>
+      
+      <div class="category-collapse collapse " id="collapse-d0a662a5235ecde30739fe50cf0de830"
+           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2026/11/27/paper-mixture-of-loops-transformer/" title="Paper精读｜Mixture-of-Loops Transformer"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Mixture-of-Loops Transformer</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/24/paper-glm-5-4-toward-generalized-coding-with-our-first-loop-transformer/" title="Paper精读｜GLM-5.4: Toward Generalized Coding with Our First Loop Transformer"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜GLM-5.4: Toward Generalized Coding with Our First Loop Transformer</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/10/26/paper-a-fix-for-softmax-and-cross-entropy/" title="Paper精读｜A Fix for Softmax and Cross-Entropy"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜A Fix for Softmax and Cross-Entropy</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/11/paper-deepseek-v4-1-flash-pushing-the-limits-of-kv-cache-compression/" title="Paper精读｜DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/02/paper-normalized-low-rank-adaptation/" title="Paper精读｜Normalized Low-Rank Adaptation"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Normalized Low-Rank Adaptation</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/29/paper-prefix-sliding-for-efficient-test-time-scaling/" title="Paper精读｜Prefix Sliding for efficient test-time scaling"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Prefix Sliding for efficient test-time scaling</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/21/paper-recirculation/" title="Paper精读｜Recirculation"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Recirculation</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/19/paper-proteus-incremental-memory-activation-for-long-context-sequence-modeling/" title="Paper精读｜Proteus: Incremental Memory Activation for Long-Context Sequence Modeling"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Proteus: Incremental Memory Activation for Long-Context Sequence Modeling</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/07/paper-mooncake-a-kvcache-centric-disaggregated-architecture-for-llm-serving/" title="Paper精读｜Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/28/paper-kimi-k3-open-frontier-intelligence/" title="Paper精读｜Kimi K3: Open Frontier Intelligence"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Kimi K3: Open Frontier Intelligence</span>
+        </a>
+      
+    
+      
+      
+        <a href="/categories/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84%E4%B8%8E%E6%8E%A8%E7%90%86%E6%95%88%E7%8E%87/Paper/" class="list-group-item list-group-item-action">
+          <span class="category-post">More...</span>
+        </a>
+        
+  </div>
+
+        
+      </div>
+    </div>
+  
+        
+      </div>
+    </div>
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
           list-group-item category-item-action col-10 col-md-11 col-xm-11" title="理论与数学推理"
         id="heading-3308ff0d80699a15d8a87f89795d0b74" role="tab" data-toggle="collapse" href="#collapse-3308ff0d80699a15d8a87f89795d0b74"
-        aria-expanded="false"
+        aria-expanded="true"
       >
         理论与数学推理
         <span class="list-group-count"></span>
@@ -754,10 +731,10 @@
       
         <a href="/categories/%E7%90%86%E8%AE%BA%E4%B8%8E%E6%95%B0%E5%AD%A6%E6%8E%A8%E7%90%86/" class="category-count col-2 col-md-1 col-xm-1">
           <i class="iconfont icon-articles"></i>
-          <span>8</span>
+          <span>9</span>
         </a>
       
-      <div class="category-collapse collapse " id="collapse-3308ff0d80699a15d8a87f89795d0b74"
+      <div class="category-collapse collapse show" id="collapse-3308ff0d80699a15d8a87f89795d0b74"
            role="tabpanel" aria-labelledby="heading-3308ff0d80699a15d8a87f89795d0b74">
         
         
@@ -786,7 +763,7 @@
       
         <a href="/categories/%E7%90%86%E8%AE%BA%E4%B8%8E%E6%95%B0%E5%AD%A6%E6%8E%A8%E7%90%86/Paper/" class="category-count col-2 col-md-1 col-xm-1">
           <i class="iconfont icon-articles"></i>
-          <span>8</span>
+          <span>9</span>
         </a>
       
       <div class="category-collapse collapse " id="collapse-d0a662a5235ecde30739fe50cf0de830"
@@ -796,6 +773,15 @@
           
   <div class="category-post-list">
     
+    
+      
+      
+        <a href="/2026/11/28/paper-an-algebraic-quantization-of-gravity-from-the-null-cone/" title="Paper精读｜An algebraic quantization of gravity from the null cone"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜An algebraic quantization of gravity from the null cone</span>
+        </a>
+      
     
       
       
@@ -883,10 +869,10 @@
     
     
     <div class="category row nomargin-x">
-      <a class="category-item collapsed
+      <a class="category-item 
           list-group-item category-item-action col-10 col-md-11 col-xm-11" title="评测与验证"
         id="heading-8ba97f6ce629a655d313673047092d7b" role="tab" data-toggle="collapse" href="#collapse-8ba97f6ce629a655d313673047092d7b"
-        aria-expanded="false"
+        aria-expanded="true"
       >
         评测与验证
         <span class="list-group-count"></span>
@@ -895,10 +881,10 @@
       
         <a href="/categories/%E8%AF%84%E6%B5%8B%E4%B8%8E%E9%AA%8C%E8%AF%81/" class="category-count col-2 col-md-1 col-xm-1">
           <i class="iconfont icon-articles"></i>
-          <span>7</span>
+          <span>8</span>
         </a>
       
-      <div class="category-collapse collapse " id="collapse-8ba97f6ce629a655d313673047092d7b"
+      <div class="category-collapse collapse show" id="collapse-8ba97f6ce629a655d313673047092d7b"
            role="tabpanel" aria-labelledby="heading-8ba97f6ce629a655d313673047092d7b">
         
         
@@ -927,7 +913,7 @@
       
         <a href="/categories/%E8%AF%84%E6%B5%8B%E4%B8%8E%E9%AA%8C%E8%AF%81/Paper/" class="category-count col-2 col-md-1 col-xm-1">
           <i class="iconfont icon-articles"></i>
-          <span>7</span>
+          <span>8</span>
         </a>
       
       <div class="category-collapse collapse " id="collapse-d0a662a5235ecde30739fe50cf0de830"
@@ -937,6 +923,15 @@
           
   <div class="category-post-list">
     
+    
+      
+      
+        <a href="/2026/11/28/paper-sensebench-a-benchmark-for-remote-sensing-low-level-visual-perception-and-description-in-large-vision-language-models/" title="Paper精读｜SenseBench: A Benchmark for Remote Sensing Low-Level Visual Perception and Description in Large Vision-Language Models"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SenseBench: A Benchmark for Remote Sensing Low-Level Visual Perception and Description in Large Vision-Language Models</span>
+        </a>
+      
     
       
       
@@ -1016,9 +1011,96 @@
     
     <div class="category row nomargin-x">
       <a class="category-item collapsed
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="技术解析"
+        id="heading-75f00ccdc27175516a52b9e15974995c" role="tab" data-toggle="collapse" href="#collapse-75f00ccdc27175516a52b9e15974995c"
+        aria-expanded="false"
+      >
+        技术解析
+        <span class="list-group-count"></span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E8%A7%A3%E6%9E%90/" class="category-count col-2 col-md-1 col-xm-1">
+          <i class="iconfont icon-articles"></i>
+          <span>6</span>
+        </a>
+      
+      <div class="category-collapse collapse " id="collapse-75f00ccdc27175516a52b9e15974995c"
+           role="tabpanel" aria-labelledby="heading-75f00ccdc27175516a52b9e15974995c">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2025/04/18/%E9%9B%B6%E5%9F%BA%E7%A1%80%E5%85%A5%E9%97%A8RoPE/" title="零基础入门RoPE"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">零基础入门RoPE</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2025/04/14/%E5%A4%9A%E6%A8%A1%E6%80%81%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E6%80%BB%E7%BB%93/" title="多模态模型训练总结"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">多模态模型训练总结</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2025/04/02/DPO-vs-PPO/" title="DPO vs PPO"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">DPO vs PPO</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2025/03/22/kimi1-5-technical-report/" title="kimi1.5 technical report"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">kimi1.5 technical report</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2025/03/15/RL-in-LLM/" title="RL_in_LLM"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">RL_in_LLM</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2024/09/25/pre-trained-%E7%AC%94%E8%AE%B0%E6%80%BB%E7%BB%93/" title="pre-trained 笔记总结"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">pre-trained 笔记总结</span>
+        </a>
+      
+    
+  </div>
+
+        
+      </div>
+    </div>
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
           list-group-item category-item-action col-10 col-md-11 col-xm-11" title="多模态与具身智能"
         id="heading-c45b252d6962ccf4d335660bbc5ad714" role="tab" data-toggle="collapse" href="#collapse-c45b252d6962ccf4d335660bbc5ad714"
-        aria-expanded="false"
+        aria-expanded="true"
       >
         多模态与具身智能
         <span class="list-group-count"></span>
@@ -1030,7 +1112,7 @@
           <span>5</span>
         </a>
       
-      <div class="category-collapse collapse " id="collapse-c45b252d6962ccf4d335660bbc5ad714"
+      <div class="category-collapse collapse show" id="collapse-c45b252d6962ccf4d335660bbc5ad714"
            role="tabpanel" aria-labelledby="heading-c45b252d6962ccf4d335660bbc5ad714">
         
         
@@ -1129,10 +1211,10 @@
     
     
     <div class="category row nomargin-x">
-      <a class="category-item collapsed
+      <a class="category-item 
           list-group-item category-item-action col-10 col-md-11 col-xm-11" title="安全与可解释性"
         id="heading-0d787b97203726100c0db5d789844778" role="tab" data-toggle="collapse" href="#collapse-0d787b97203726100c0db5d789844778"
-        aria-expanded="false"
+        aria-expanded="true"
       >
         安全与可解释性
         <span class="list-group-count"></span>
@@ -1144,7 +1226,7 @@
           <span>4</span>
         </a>
       
-      <div class="category-collapse collapse " id="collapse-0d787b97203726100c0db5d789844778"
+      <div class="category-collapse collapse show" id="collapse-0d787b97203726100c0db5d789844778"
            role="tabpanel" aria-labelledby="heading-0d787b97203726100c0db5d789844778">
         
         
@@ -1217,264 +1299,6 @@
            class="list-group-item list-group-item-action
            ">
           <span class="category-post">Paper精读｜Model Spec Midtraining: Improving How Alignment Training Generalizes</span>
-        </a>
-      
-    
-  </div>
-
-        
-      </div>
-    </div>
-  
-        
-      </div>
-    </div>
-  
-    
-    
-    
-    <div class="category row nomargin-x">
-      <a class="category-item collapsed
-          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="强化学习"
-        id="heading-6964a39570837d485ed73b611a392391" role="tab" data-toggle="collapse" href="#collapse-6964a39570837d485ed73b611a392391"
-        aria-expanded="false"
-      >
-        强化学习
-        <span class="list-group-count"></span>
-        <i class="iconfont icon-arrowright"></i>
-      </a>
-      
-        <a href="/categories/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/" class="category-count col-2 col-md-1 col-xm-1">
-          <i class="iconfont icon-articles"></i>
-          <span>3</span>
-        </a>
-      
-      <div class="category-collapse collapse " id="collapse-6964a39570837d485ed73b611a392391"
-           role="tabpanel" aria-labelledby="heading-6964a39570837d485ed73b611a392391">
-        
-        
-          
-          
-  <div class="category-post-list">
-    
-    
-      
-      
-        <a href="/2025/03/15/RL-in-LLM/" title="RL_in_LLM"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">RL_in_LLM</span>
-        </a>
-      
-    
-  </div>
-
-          
-  
-    
-    
-    
-    <div class="category-sub row nomargin-x">
-      <a class="category-subitem collapsed
-          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="算法"
-        id="heading-046a899ee7a6ec88d370211a518c9e80" role="tab" data-toggle="collapse" href="#collapse-046a899ee7a6ec88d370211a518c9e80"
-        aria-expanded="false"
-      >
-        算法
-        <span class="list-group-count"></span>
-        <i class="iconfont icon-arrowright"></i>
-      </a>
-      
-        <a href="/categories/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/%E7%AE%97%E6%B3%95/" class="category-count col-2 col-md-1 col-xm-1">
-          <i class="iconfont icon-articles"></i>
-          <span>1</span>
-        </a>
-      
-      <div class="category-collapse collapse " id="collapse-046a899ee7a6ec88d370211a518c9e80"
-           role="tabpanel" aria-labelledby="heading-046a899ee7a6ec88d370211a518c9e80">
-        
-        
-          
-  <div class="category-post-list">
-    
-    
-      
-      
-        <a href="/2025/04/02/DPO-vs-PPO/" title="DPO vs PPO"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">DPO vs PPO</span>
-        </a>
-      
-    
-  </div>
-
-        
-      </div>
-    </div>
-  
-    
-    
-    
-    <div class="category-sub row nomargin-x">
-      <a class="category-subitem collapsed
-          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
-        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
-        aria-expanded="false"
-      >
-        Paper
-        <span class="list-group-count"></span>
-        <i class="iconfont icon-arrowright"></i>
-      </a>
-      
-        <a href="/categories/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/Paper/" class="category-count col-2 col-md-1 col-xm-1">
-          <i class="iconfont icon-articles"></i>
-          <span>1</span>
-        </a>
-      
-      <div class="category-collapse collapse " id="collapse-d0a662a5235ecde30739fe50cf0de830"
-           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
-        
-        
-          
-  <div class="category-post-list">
-    
-    
-      
-      
-        <a href="/2025/03/22/kimi1-5-technical-report/" title="kimi1.5 technical report"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">kimi1.5 technical report</span>
-        </a>
-      
-    
-  </div>
-
-        
-      </div>
-    </div>
-  
-        
-      </div>
-    </div>
-  
-    
-    
-    
-    <div class="category row nomargin-x">
-      <a class="category-item collapsed
-          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="LLM"
-        id="heading-b8cc08c142bcf05a92faec2d6ed58b05" role="tab" data-toggle="collapse" href="#collapse-b8cc08c142bcf05a92faec2d6ed58b05"
-        aria-expanded="false"
-      >
-        LLM
-        <span class="list-group-count"></span>
-        <i class="iconfont icon-arrowright"></i>
-      </a>
-      
-        <a href="/categories/LLM/" class="category-count col-2 col-md-1 col-xm-1">
-          <i class="iconfont icon-articles"></i>
-          <span>3</span>
-        </a>
-      
-      <div class="category-collapse collapse " id="collapse-b8cc08c142bcf05a92faec2d6ed58b05"
-           role="tabpanel" aria-labelledby="heading-b8cc08c142bcf05a92faec2d6ed58b05">
-        
-        
-          
-          
-  <div class="category-post-list">
-    
-    
-      
-      
-        <a href="/2024/09/25/pre-trained-%E7%AC%94%E8%AE%B0%E6%80%BB%E7%BB%93/" title="pre-trained 笔记总结"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">pre-trained 笔记总结</span>
-        </a>
-      
-    
-  </div>
-
-          
-  
-    
-    
-    
-    <div class="category-sub row nomargin-x">
-      <a class="category-subitem collapsed
-          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="算法"
-        id="heading-046a899ee7a6ec88d370211a518c9e80" role="tab" data-toggle="collapse" href="#collapse-046a899ee7a6ec88d370211a518c9e80"
-        aria-expanded="false"
-      >
-        算法
-        <span class="list-group-count"></span>
-        <i class="iconfont icon-arrowright"></i>
-      </a>
-      
-        <a href="/categories/LLM/%E7%AE%97%E6%B3%95/" class="category-count col-2 col-md-1 col-xm-1">
-          <i class="iconfont icon-articles"></i>
-          <span>1</span>
-        </a>
-      
-      <div class="category-collapse collapse " id="collapse-046a899ee7a6ec88d370211a518c9e80"
-           role="tabpanel" aria-labelledby="heading-046a899ee7a6ec88d370211a518c9e80">
-        
-        
-          
-  <div class="category-post-list">
-    
-    
-      
-      
-        <a href="/2025/04/18/%E9%9B%B6%E5%9F%BA%E7%A1%80%E5%85%A5%E9%97%A8RoPE/" title="零基础入门RoPE"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">零基础入门RoPE</span>
-        </a>
-      
-    
-  </div>
-
-        
-      </div>
-    </div>
-  
-    
-    
-    
-    <div class="category-sub row nomargin-x">
-      <a class="category-subitem collapsed
-          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="多模态"
-        id="heading-37acc94c05ac63bc262f37c29859bf8c" role="tab" data-toggle="collapse" href="#collapse-37acc94c05ac63bc262f37c29859bf8c"
-        aria-expanded="false"
-      >
-        多模态
-        <span class="list-group-count"></span>
-        <i class="iconfont icon-arrowright"></i>
-      </a>
-      
-        <a href="/categories/LLM/%E5%A4%9A%E6%A8%A1%E6%80%81/" class="category-count col-2 col-md-1 col-xm-1">
-          <i class="iconfont icon-articles"></i>
-          <span>1</span>
-        </a>
-      
-      <div class="category-collapse collapse " id="collapse-37acc94c05ac63bc262f37c29859bf8c"
-           role="tabpanel" aria-labelledby="heading-37acc94c05ac63bc262f37c29859bf8c">
-        
-        
-          
-  <div class="category-post-list">
-    
-    
-      
-      
-        <a href="/2025/04/14/%E5%A4%9A%E6%A8%A1%E6%80%81%E6%A8%A1%E5%9E%8B%E8%AE%AD%E7%BB%83%E6%80%BB%E7%BB%93/" title="多模态模型训练总结"
-           class="list-group-item list-group-item-action
-           ">
-          <span class="category-post">多模态模型训练总结</span>
         </a>
       
     
@@ -1577,6 +1401,10 @@
   <script  src="/js/local-search.js" ></script>
 
 
+
+
+  
+<script src="/js/blog-home.js"></script>
 
 
 
