@@ -385,6 +385,7 @@ hexo.on('generateBefore', function () {
         banner_img: (theme.index && theme.index.banner_img) || '/img/bg.png',
         banner_img_height: (theme.index && theme.index.banner_img_height) || 30,
         banner_mask_alpha: (theme.index && theme.index.banner_mask_alpha) ?? 0.42,
+        __page: true,
         comments: false,
         content: buildHomepageHtml(locals, this),
       },

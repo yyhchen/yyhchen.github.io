@@ -600,6 +600,7 @@ hexo.on('generateBefore', function () {
         banner_img: (theme.archive && theme.archive.banner_img) || '/img/bg.png',
         banner_img_height: (theme.archive && theme.archive.banner_img_height) || 30,
         banner_mask_alpha: (theme.archive && theme.archive.banner_mask_alpha) ?? 0.42,
+        __page: true,
         comments: false,
         content: buildArchiveDashboardHtml(locals, this),
       },

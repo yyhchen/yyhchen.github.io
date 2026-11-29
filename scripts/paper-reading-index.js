@@ -106,6 +106,7 @@ hexo.extend.generator.register('paper-reading-index', function (locals) {
       title: '专题目录',
       subtitle: '专题目录',
       banner_img_height: 30,
+      __page: true,
       comments: false,
       content,
     },

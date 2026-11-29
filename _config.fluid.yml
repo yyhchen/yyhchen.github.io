@@ -749,11 +749,11 @@ post:
   # 评论插件
   # Comment plugin
   comments:
-    enable: false
+    enable: true
     # 指定的插件，需要同时设置对应插件的必要参数
     # The specified plugin needs to set the necessary parameters at the same time
     # Options: utterances | disqus | gitalk | valine | waline | changyan | livere | remark42 | twikoo | cusdis | giscus | discuss
-    type: disqus
+    type: giscus
 
 
 #---------------------------
@@ -894,17 +894,19 @@ cusdis:
 # Based on GitHub Discussions, similar to Utterances
 # See: https://giscus.app/
 giscus:
-  repo:
-  repo-id:
-  category:
-  category-id:
+  repo: "yyhchen/yyhchen.github.io"
+  repo-id: "R_kgDOOM2UlQ"
+  category: "Announcements"
+  category-id: "DIC_kwDOOM2Ulc4DMOTk"
   theme-light: light
-  theme-dark: dark
+  theme-dark: transparent_dark
   mapping: pathname
+  strict: 0
   reactions-enabled: 1
   emit-metadata: 0
   input-position: top
   lang: zh-CN
+  loading: lazy
 
 # Discuss
 # 多平台、多数据库、自托管、免费开源评论系统

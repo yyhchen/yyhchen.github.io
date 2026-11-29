@@ -1791,3 +1791,15 @@ html[data-user-color-scheme="dark"] .ba-hm-cell.lvl-4 { background: #9db4ff; }
     margin-top: 0.25rem;
   }
 }
+
+/* ---------- Giscus Comments Harmonization ---------- */
+#comments {
+  margin-top: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--ed-border);
+}
+
+#comments .giscus,
+#comments .giscus-frame {
+  width: 100%;
+}
