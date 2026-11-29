@@ -1,0 +1,1153 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon-32x32.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="yhchen">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="用四任务拆解 MLLM 的细粒度视觉世界知识：近邻干扰项控制概念难度，Grid 控制视觉竞争，Open-QA 控制候选开放度。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs">
+<meta property="og:url" content="https://yyhchen.github.io/2026/11/29/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/index.html">
+<meta property="og:site_name" content="yhchen&#39;s blog">
+<meta property="og:description" content="用四任务拆解 MLLM 的细粒度视觉世界知识：近邻干扰项控制概念难度，Grid 控制视觉竞争，Open-QA 控制候选开放度。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_d19fb63de5a588e65cac1b38364ded8a3c5eb2db86409f6ff112285782212064.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_3fe346b10f23d556f3e1198f1f3870643d66a9cf2d6ebdc07f908abea10caed7.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_b983d789986bd8fb501dd6291b656b99c4f4b2269808fd1da98d1a3f823139f5.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_b0c8f2319c1ef58e5d9b034fe8c0522543d61672f0d4357ab6b48f060bdbbb03.png">
+<meta property="article:published_time" content="2026-11-29T07:02:40.000Z">
+<meta property="article:modified_time" content="2026-11-29T07:08:24.000Z">
+<meta property="article:author" content="yhchen">
+<meta property="article:tag" content="Paper精读">
+<meta property="article:tag" content="Benchmark">
+<meta property="article:tag" content="Multimodal">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_d19fb63de5a588e65cac1b38364ded8a3c5eb2db86409f6ff112285782212064.png">
+  
+  
+  
+  <title>Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs - yhchen&#39;s blog</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/paper-reading.css">
+<link rel="stylesheet" href="/css/blog-redesign.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"yyhchen.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":50,"cursorChar":"_","loop":false,"scope":["home"]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 30vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>yhchen&#39;s blog</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>主页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/paper-reading/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>专题目录</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_d19fb63de5a588e65cac1b38364ded8a3c5eb2db86409f6ff112285782212064.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.45)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-11-29 15:02" pubdate>
+          2026-11-29 15:02:40
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          5k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          42 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar category-bar" style="margin-right: -1rem">
+    
+
+
+
+
+
+<div class="category-list">
+  
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="评测与验证"
+        id="heading-8ba97f6ce629a655d313673047092d7b" role="tab" data-toggle="collapse" href="#collapse-8ba97f6ce629a655d313673047092d7b"
+        aria-expanded="true"
+      >
+        评测与验证
+        <span class="list-group-count">(9)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-8ba97f6ce629a655d313673047092d7b"
+           role="tabpanel" aria-labelledby="heading-8ba97f6ce629a655d313673047092d7b">
+        
+        
+          
+          
+  <div class="category-post-list">
+    
+    
+  </div>
+
+          
+  
+    
+    
+    
+    <div class="category-sub row nomargin-x">
+      <a class="category-subitem 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
+        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
+        aria-expanded="true"
+      >
+        Paper
+        <span class="list-group-count">(9)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-d0a662a5235ecde30739fe50cf0de830"
+           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2026/11/29/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/" title="Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs"
+           class="list-group-item list-group-item-action
+           active">
+          <span class="category-post">Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/28/paper-sensebench-a-benchmark-for-remote-sensing-low-level-visual-perception-and-description-in-large-vision-language-models/" title="Paper精读｜SenseBench: A Benchmark for Remote Sensing Low-Level Visual Perception and Description in Large Vision-Language Models"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SenseBench: A Benchmark for Remote Sensing Low-Level Visual Perception and Description in Large Vision-Language Models</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/26/paper-recursive-collective-intelligence-emergence-on-an-equal-budget-ladder-in-multi-agent-llm-systems/" title="Paper精读｜Recursive Collective Intelligence: Emergence on an Equal-Budget Ladder in Multi-Agent LLM Systems"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Recursive Collective Intelligence: Emergence on an Equal-Budget Ladder in Multi-Agent LLM Systems</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/26/paper-robouniverse-10k-toward-the-scaling-era-of-agentic-robotics-via-real-to-sim-environments/" title="Paper精读｜RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/19/paper-seta-scaling-environments-for-terminal-agents/" title="Paper精读｜SETA: Scaling Environments for Terminal Agents"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SETA: Scaling Environments for Terminal Agents</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/12/paper-swe-bench-promax-benchmarking-agents-on-large-scale-multilingual-code-refactoring/" title="Paper精读｜SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/11/paper-tencent-workbuddy-bench-a-multi-domain-coding-agent-benchmark-with-contamination-resistant-task-construction/" title="Paper精读｜Tencent WorkBuddy Bench: A Multi-Domain Coding-Agent Benchmark with Contamination-Resistant Task Construction"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Tencent WorkBuddy Bench: A Multi-Domain Coding-Agent Benchmark with Contamination-Resistant Task Construction</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/10/paper-llm-as-a-verifier-a-general-purpose-verification-framework/" title="Paper精读｜LLM-as-a-Verifier: A General-Purpose Verification Framework"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜LLM-as-a-Verifier: A General-Purpose Verification Framework</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/06/22/paper-current-world-models-lack-a-persistent-state-core/" title="Paper精读｜Current World Models Lack a Persistent State Core"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Current World Models Lack a Persistent State Core</span>
+        </a>
+      
+    
+  </div>
+
+        
+      </div>
+    </div>
+  
+        
+      </div>
+    </div>
+  
+</div>
+
+
+  </aside>
+
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <div class="paper-reading">
+<nav class="post-breadcrumb" aria-label="文章位置">
+      <a href="&#x2F;">首页</a>
+      <span class="bc-sep">/</span>
+      <a href="&#x2F;#cat&#x3D;papers">论文精读</a>
+      <span class="bc-sep">/</span>
+      <a class="bc-current" href="&#x2F;#cat&#x3D;evaluation">评测与验证</a>
+      <span class="bc-kind is-paper">论文精读</span>
+    </nav>
+<h2 id="1️⃣-论文想解决什么问题"><a class="markdownIt-Anchor" href="#1️⃣-论文想解决什么问题"></a> 1️⃣ 论文想解决什么问题</h2>
+<p>这一节要回答的不是“现有 MLLM 不懂图像”，而是一个更窄、更难的问题：<span class="mark-strong">模型是在做精确识别，还是在靠粗线索和排除法蒙对？</span></p>
+<p>沿用论文的鸟类设定，可以设想这样一只鸟：它显然是雀形目，但究竟是 <span class="mark-entity">American Robin</span>、Turdus 的近缘种，还是另一个同属物种？传统基准问“这是哪种鸟”，模型答“鸟”就可能拿到一部分分数；四选一的粗粒度选择题里，排除掉三个明显不对的选项也足以猜中。把候选换成 20 个同科、同属或近缘类，再要求模型从九宫格里指出目标格、给出目标个体的框、或在没有候选时写出物种名，粗线索就撑不住了。这只鸟就是本文的贯穿例子：它在 MCQ 里考“能不能在近邻里选对”，在 Grid-Sel 里考“能不能把概念与眼前实例对上”，在 Grid-Loc 里考“能不能把概念落到空间位置”，在 Open-QA 里考“能不能自己把名字说出来”。</p>
+<p>作者把旧基准的缺口归为两条：<span class="mark-strong">类别覆盖太窄</span>与<span class="mark-strong">任务构型不够严格</span>。CUB-200、Stanford Dogs、FGVC-Aircraft 各守一个域；iNat2021、BIOSCAN-5M 把规模做大，但仍是生物域的传统闭集分类。InfoSeek、WorldVQA 把覆盖面铺开，却主要在问答事实或百科知识，没有系统检查“视觉上区分得开吗、定位得准吗”。所以现有分数能说明模型见过很多实体，不能说明它真的掌握了细粒度的概念边界。</p>
+<hr />
+<h2 id="2️⃣-核心洞察"><a class="markdownIt-Anchor" href="#2️⃣-核心洞察"></a> 2️⃣ 核心洞察</h2>
+
+<div class="callout" data-callout="important">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+</div>
+<div class="callout-title-inner">三条核心洞察</div>
+</div>
+<div class="callout-content"><p></p>
+<ol>
+<li><span class="mark-strong">把干扰项按分类学距离构造，才能把“排除法得分”压下去。</span>VisualWorldBench 的 MCQ 有约 60% 的干扰项来自同父节点的 sibling 或近邻，Grid 任务里超过 99% 的干扰格是目标的 sibling；这些候选共享外观与语义先验，单靠“哪个明显不对”活不下来。</li>
+<li><span class="mark-strong">细粒度视觉知识不是单一能力，四类任务的 dissociation 才是诊断结果。</span>同一个模型可以在闭集识别上体面、在开放命名上吃力、在精确定位上崩掉；把四类任务平均成一个总分，又会重新藏住这些差异。</li>
+<li><span class="mark-strong">目标标签留出后，选择与定位仍能明显提升，说明训练不只是在背类别名。</span>Qwen3-VL-2B 在未见过的目标标签上，Grid-Sel 3×3 从 10.9% 提到 30.3%，Grid-Loc 3×3 从 20.2% 提到 41.2%；MCQ 只从 28.0% 提到 35.1%，说明不同任务对“类别是否被直接监督”的依赖并不一样。</li>
+</ol>
+</div></div><p><img src="/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_d19fb63de5a588e65cac1b38364ded8a3c5eb2db86409f6ff112285782212064.png" srcset="/img/loading.gif" lazyload alt="Figure 1：VisualWorldBench 总览" /></p>
+<p><em>图注：八个视觉域共享一套 21,291 叶类分类学；32,541 道评测题覆盖 15,479 个真实类别，并把同一知识拆成四种任务格式。</em></p>
+<p><span class="mark-entity">VisualWorldBench</span> 的 <span class="mark-number">32,541</span> 道题对应后文的三层证据：§3 的构造回答“为什么干扰项必须近”，Table 2 与 Figure 4 回答“为什么不能只看 MCQ”，Appendix J 回答“为什么这些能力不完全等于标签记忆”。</p>
+
+<div class="callout" data-callout="ed-quote">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">一个反直觉的读法</div>
+</div>
+<div class="callout-content"><p>这张基准最值得看的不是最高分，而是同一模型在“给选项”和“不给选项”之间的断裂；候选空间本身就是一种能力脚手架。</p>
+</div></div><hr />
+<h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
+<h3 id="组件一一套共享的分类学而不是四套互不相干的数据集"><a class="markdownIt-Anchor" href="#组件一一套共享的分类学而不是四套互不相干的数据集"></a> 组件一：一套共享的分类学，而不是四套互不相干的数据集</h3>
+<p>是什么。 <span class="mark-entity">分类学（taxonomy）</span>是一棵带层级的类别树：动物、植物、真菌、人工物、交通、食物、场景、其他共八个域，底下有 <span class="mark-number">21,291</span> 个叶节点，最大深度 14 层。树来自 Bamboo category tree，再用公开来源补齐；类名做规范化、去重、父子重复合并与人工审计，没有可识别图像证据的类别不进真值标签。</p>
+<p>为什么需要。 若四个任务各自从原始数据集随机抽题，MCQ 与 Grid 的难度差异可能来自图像域、图像质量或标签分布，而不是任务格式。共享分类学把“候选离目标有多近”变成可控变量：sibling 是同一父节点下的类别，near 是树距离为 2 的类别，random 来自更远的分支。于是 MCQ 的近邻比例、Grid 的 sibling 比例都能被明确控制。</p>
+<p>怎么做。 对候选类 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">y</span></span></span></span> 与干扰类 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>y</mi><mo mathvariant="normal">′</mo></msup></mrow><annotation encoding="application/x-tex">y&#x27;</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.946332em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span>，用分类树路径距离 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>d</mi><mo stretchy="false">(</mo><mi>y</mi><mo separator="true">,</mo><msup><mi>y</mi><mo mathvariant="normal">′</mo></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">d(y,y&#x27;)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.001892em;vertical-align:-0.25em;"></span><span class="mord mathdefault">d</span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 决定它属于哪档：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">type</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>y</mi><mo separator="true">,</mo><msup><mi>y</mi><mo mathvariant="normal">′</mo></msup><mo stretchy="false">)</mo><mo>=</mo><mrow><mo fence="true">{</mo><mtable rowspacing="0.3599999999999999em" columnalign="left left" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>sibling</mtext><mo separator="true">,</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi>d</mi><mo stretchy="false">(</mo><mi>y</mi><mo separator="true">,</mo><msup><mi>y</mi><mo mathvariant="normal">′</mo></msup><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>near</mtext><mo separator="true">,</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi>d</mi><mo stretchy="false">(</mo><mi>y</mi><mo separator="true">,</mo><msup><mi>y</mi><mo mathvariant="normal">′</mo></msup><mo stretchy="false">)</mo><mo>=</mo><mn>2</mn><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>random</mtext><mo separator="true">,</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi>d</mi><mo stretchy="false">(</mo><mi>y</mi><mo separator="true">,</mo><msup><mi>y</mi><mo mathvariant="normal">′</mo></msup><mo stretchy="false">)</mo><mo>&gt;</mo><mn>2.</mn></mrow></mstyle></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\operatorname{type}(y,y&#x27;) =
+\begin{cases}
+\text{sibling}, &amp; d(y,y&#x27;)=1,\\
+\text{near}, &amp; d(y,y&#x27;)=2,\\
+\text{random}, &amp; d(y,y&#x27;)&gt;2.
+\end{cases}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.051892em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">t</span><span class="mord mathrm" style="margin-right:0.01389em;">y</span><span class="mord mathrm">p</span><span class="mord mathrm">e</span></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.801892em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:4.32em;vertical-align:-1.9099999999999997em;"></span><span class="minner"><span class="mopen"><span class="delimsizing mult"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.35002em;"><span style="top:-2.19999em;"><span class="pstrut" style="height:3.15em;"></span><span class="delimsizinginner delim-size4"><span>⎩</span></span></span><span style="top:-2.19999em;"><span class="pstrut" style="height:3.15em;"></span><span class="delimsizinginner delim-size4"><span>⎪</span></span></span><span style="top:-3.1500100000000004em;"><span class="pstrut" style="height:3.15em;"></span><span class="delimsizinginner delim-size4"><span>⎨</span></span></span><span style="top:-4.30001em;"><span class="pstrut" style="height:3.15em;"></span><span class="delimsizinginner delim-size4"><span>⎪</span></span></span><span style="top:-4.60002em;"><span class="pstrut" style="height:3.15em;"></span><span class="delimsizinginner delim-size4"><span>⎧</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.8500199999999998em;"><span></span></span></span></span></span></span><span class="mord"><span class="mtable"><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.41em;"><span style="top:-4.41em;"><span class="pstrut" style="height:3.008em;"></span><span class="mord"><span class="mord text"><span class="mord">sibling</span></span><span class="mpunct">,</span></span></span><span style="top:-2.97em;"><span class="pstrut" style="height:3.008em;"></span><span class="mord"><span class="mord text"><span class="mord">near</span></span><span class="mpunct">,</span></span></span><span style="top:-1.5300000000000002em;"><span class="pstrut" style="height:3.008em;"></span><span class="mord"><span class="mord text"><span class="mord">random</span></span><span class="mpunct">,</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.9099999999999997em;"><span></span></span></span></span></span><span class="arraycolsep" style="width:1em;"></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.41em;"><span style="top:-4.41em;"><span class="pstrut" style="height:3.008em;"></span><span class="mord"><span class="mord mathdefault">d</span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mord">1</span><span class="mpunct">,</span></span></span><span style="top:-2.97em;"><span class="pstrut" style="height:3.008em;"></span><span class="mord"><span class="mord mathdefault">d</span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mord">2</span><span class="mpunct">,</span></span></span><span style="top:-1.5300000000000002em;"><span class="pstrut" style="height:3.008em;"></span><span class="mord"><span class="mord mathdefault">d</span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mord">2</span><span class="mord">.</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.9099999999999997em;"><span></span></span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></p>
+<blockquote>
+<p>人话：离目标越近的类别越难排除；论文不是随便找 20 个干扰项，而是刻意把大多数干扰项放在目标的概念邻里。</p>
+</blockquote>
+<p>代价。 分类树的质量直接决定“近邻”是否真有视觉混淆性。树的叶节点并不总是视觉上可区分，作者因此剔除非视觉、过宽、无图像证据的节点；但树与真实视觉相似度仍是两套不同的度量，本文没有证明二者完全一致。</p>
+<p><img src="/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_3fe346b10f23d556f3e1198f1f3870643d66a9cf2d6ebdc07f908abea10caed7.png" srcset="/img/loading.gif" lazyload alt="Figure 2：分类学接地的构建与四任务设计" /></p>
+<p><em>图注：左半是分类树、多格式任务生成和“三模型初筛→人工核验→发布平衡”的两阶段质控；右半是 MCQ、Grid-Sel、Grid-Loc、Open-QA 的输入、输出与样本量。</em></p>
+<h3 id="组件二四种任务把知道名字拆成四个可观察动作"><a class="markdownIt-Anchor" href="#组件二四种任务把知道名字拆成四个可观察动作"></a> 组件二：四种任务把“知道名字”拆成四个可观察动作</h3>
+<p>MCQ：闭集识别。 给一张图和 <span class="mark-number">20</span> 个类别名，输出一个编号。20 个选项把随机基线压到 <span class="mark-number">5%</span>，其中约 60% 的干扰项是 sibling 或 near。它测的是“在近邻集合里能否排除错误概念”，但仍允许模型借助选项先缩小搜索空间。</p>
+<p>Grid-Sel：对比选择。 把目标图与近邻类图像拼成 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>2</mn><mo>×</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">2\times2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">2</span></span></span></span> 或 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>3</mn><mo>×</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">3\times3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">3</span></span></span></span> 网格，给出目标类别名，让模型指出目标格。<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>2</mn><mo>×</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">2\times2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">2</span></span></span></span> 的随机基线是 25%，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>3</mn><mo>×</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">3\times3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">3</span></span></span></span> 是 11.1%；超过 99% 的干扰格来自 sibling。相比 MCQ，它把“候选类别”从文本选项换成了同时可见的视觉竞争。</p>
+<p>Grid-Loc：精确定位。 沿用 Grid-Sel 的同一张拼图，但要求输出目标个体的框，坐标归一到 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>1000</mn><msup><mo stretchy="false">]</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">[0,1000]^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.064108em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">1</span><span class="mord">0</span><span class="mord">0</span><span class="mord">0</span><span class="mclose"><span class="mclose">]</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>。真值框不是整个目标格，而是把原图中的目标框经过裁剪/填充变换后映射到整张拼图。评分看交并比：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">IoU</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>B</mi><mtext>pred</mtext></msub><mo separator="true">,</mo><msub><mi>B</mi><mtext>gt</mtext></msub><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mo stretchy="false">∣</mo><msub><mi>B</mi><mtext>pred</mtext></msub><mo>∩</mo><msub><mi>B</mi><mtext>gt</mtext></msub><mo stretchy="false">∣</mo></mrow><mrow><mo stretchy="false">∣</mo><msub><mi>B</mi><mtext>pred</mtext></msub><mo>∪</mo><msub><mi>B</mi><mtext>gt</mtext></msub><mo stretchy="false">∣</mo></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi mathvariant="normal">pass</mi><mo>⁡</mo><mo>=</mo><mn mathvariant="bold">1</mn><mo stretchy="false">[</mo><mi mathvariant="normal">IoU</mi><mo>⁡</mo><mo>≥</mo><mn>0.5</mn><mo stretchy="false">]</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\operatorname{IoU}(B_{\text{pred}},B_{\text{gt}})
+= \frac{\lvert B_{\text{pred}}\cap B_{\text{gt}}\rvert}
+       {\lvert B_{\text{pred}}\cup B_{\text{gt}}\rvert},
+\qquad
+\operatorname{pass}=\mathbf{1}[\operatorname{IoU}\ge 0.5].
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.036108em;vertical-align:-0.286108em;"></span><span class="mop"><span class="mord mathrm">I</span><span class="mord mathrm">o</span><span class="mord mathrm">U</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05017em;">B</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361079999999999em;"><span style="top:-2.5500000000000003em;margin-left:-0.05017em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">pred</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05017em;">B</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.28055599999999997em;"><span style="top:-2.5500000000000003em;margin-left:-0.05017em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gt</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:2.399108em;vertical-align:-0.972108em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mopen">∣</span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05017em;">B</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361079999999999em;"><span style="top:-2.5500000000000003em;margin-left:-0.05017em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">pred</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">∪</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05017em;">B</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.28055599999999997em;"><span style="top:-2.5500000000000003em;margin-left:-0.05017em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gt</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mclose">∣</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mopen">∣</span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05017em;">B</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361079999999999em;"><span style="top:-2.5500000000000003em;margin-left:-0.05017em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">pred</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">∩</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05017em;">B</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.28055599999999997em;"><span style="top:-2.5500000000000003em;margin-left:-0.05017em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">gt</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mclose">∣</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.972108em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace" style="margin-right:2em;"></span><span class="mop"><span class="mord mathrm">p</span><span class="mord mathrm">a</span><span class="mord mathrm">s</span><span class="mord mathrm">s</span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathbf">1</span></span><span class="mopen">[</span><span class="mop"><span class="mord mathrm">I</span><span class="mord mathrm">o</span><span class="mord mathrm">U</span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">5</span><span class="mclose">]</span><span class="mord">.</span></span></span></span></span></p>
+<blockquote>
+<p>人话：框不仅要选中目标格，还要贴合目标个体本身；IoU 0.5 以下的框一律算失败，格式解析失败也记零分并留在分母里。</p>
+</blockquote>
+<p>Open-QA：开放命名。 不给候选，模型先写一句视觉证据，再在 <code>Answer:</code> 行给出细粒度类别名。先用规范名与别名做精确匹配，只有非精确匹配才交给 Gemini 2.5 Pro 判断是否同义；judge 明确拒绝只答上位类或近似 sibling。</p>
+<p>四类任务共享同一分类学，却改变候选空间、输出空间与视觉竞争强度。贯穿的那只鸟在 MCQ 里只需从 20 个名字中选一个，在 Grid 里要在多个实例中把它挑出来，在定位里要给出它的空间范围，在开放命名里则要自己恢复类别名——任何一环掉队，都说明“认识”并不完整。</p>
+<p><img src="/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_b983d789986bd8fb501dd6291b656b99c4f4b2269808fd1da98d1a3f823139f5.png" srcset="/img/loading.gif" lazyload alt="Figure 3：四任务示例" /></p>
+<p><em>图注：同一分类学下的 MCQ、Grid-Sel、Grid-Loc 与 Open-QA 示例；候选均优先取目标的近邻类别，避免靠粗粒度线索过关。</em></p>
+<h3 id="组件三模型初筛只负责找人来看不负责删题"><a class="markdownIt-Anchor" href="#组件三模型初筛只负责找人来看不负责删题"></a> 组件三：模型初筛只负责“找人来看”，不负责删题</h3>
+<p>是什么。 作者用 Gemini 3 Pro、GPT-5、GPT-4o 三个闭源模型做初筛：至少两个答错，就把样本标出来送人工。人工按标签正确性、视觉可辨识性、歧义、泄漏四类标准决定保留或删除；模型行为本身不构成删除依据。</p>
+<p>为什么需要。 大基准最怕脏标签和“模型刚好不会”被误当成难度。若按前沿模型是否正确自动筛题，会系统性剔掉真正难但有效的样本；若完全不筛，又会混进标签错、图像糊、目标不可辨的题。这里的折中是让模型当 triage（分诊），把不确定性交给有标准的人工作最终裁决。</p>
+<p>怎么做。 除了 flagged 样本，作者还从每个任务未flagged 的池子里随机抽 200 条人工复核，共 <span class="mark-number">800</span> 条；发现 27 条问题，问题率 <span class="mark-number">3.4%</span>，其中 Grid-Sel 与 Grid-Loc 各 4.0%。Grid 任务还会逐格核对类别，目标占图面积不足 1%、拼图损坏或目标与干扰格无法区分时删除。Open-QA 还要过五维视觉质检与图像质量过滤。</p>
+<p>代价。 人工核验没有给出标注者人数、一致性或逐题裁决记录，复现者只能照规则重做，无法完全重建原始流程。质控模型与评测模型有版本差异（例如 GPT-5 做 QC、GPT-5.2/5.4 做评测），降低了直接循环依赖，但仍不是完全独立的人工标注。</p>
+<h3 id="组件四visualworldbench-50k-把诊断结果转成训练数据"><a class="markdownIt-Anchor" href="#组件四visualworldbench-50k-把诊断结果转成训练数据"></a> 组件四：VisualWorldBench-50K 把诊断结果转成训练数据</h3>
+<p>训练资源覆盖 50K+ 类别，约 7.7M 条记录：6.9M 条 MCQ、0.4M 条边界框 grounding、0.4M 条开放问答；另有约 0.6M 条“带推理的 MCQ”，它是 MCQ 的子集，不是额外的一池。90% 左右的监督仍是闭集 MCQ，少量 grounding 与 QA 用来补空间对齐和类别生成。</p>
+<p>训练用 LoRA，在 LLaMA-Factory 里跑 3 个 epoch，AdamW，学习率 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">10^{-4}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">4</span></span></span></span></span></span></span></span></span></span></span></span>，有效全局 batch 1024。Cars-196 测试图与 iNaturalist 2021 验证图在训练池中整体剔除，避免与公开评测直接撞图；类别重叠则被明确保留，因为基准与训练集本来就要覆盖同一个细粒度识别空间。</p>
+<hr />
+<h2 id="4️⃣-实验部分怎么读"><a class="markdownIt-Anchor" href="#4️⃣-实验部分怎么读"></a> 4️⃣ 实验部分怎么读</h2>
+<h3 id="实验设置"><a class="markdownIt-Anchor" href="#实验设置"></a> 实验设置</h3>
+<p>闭源组包括 Gemini 3.1 Pro、GPT-5.4、GPT-5.2、Doubao-Seed 2.0 Pro、Mimo-V2-Omni；开源组覆盖 Kimi、Qwen、InternVL、Gemma 四族、2B 到 31B；SFT 组是 Qwen3-VL-2B/4B/8B 与 InternVL3.5-8B。全部零样本、greedy decoding、temperature 0，图像按各模型原生分辨率输入。SFT 只报告一个代表性收敛 checkpoint，未报告多随机种子均值或方差。</p>
+<p>总分是四类任务的平均，先分别把 Grid-Sel 与 Grid-Loc 的两种网格尺寸取平均，再和 MCQ、Open-QA 一起算术平均：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Avg</mi><mo>⁡</mo><mo>=</mo><mfrac><mrow><mi mathvariant="normal">MCQ</mi><mo>⁡</mo><mo>+</mo><mi mathvariant="normal">SelAvg</mi><mo>⁡</mo><mo>+</mo><mi mathvariant="normal">LocAvg</mi><mo>⁡</mo><mo>+</mo><mi mathvariant="normal">Open</mi><mo>⁡</mo></mrow><mn>4</mn></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\operatorname{Avg}
+= \frac{\operatorname{MCQ}+\operatorname{SelAvg}
++\operatorname{LocAvg}+\operatorname{Open}}{4}.
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8777699999999999em;vertical-align:-0.19444em;"></span><span class="mop"><span class="mord mathrm">A</span><span class="mord mathrm" style="margin-right:0.01389em;">v</span><span class="mord mathrm" style="margin-right:0.01389em;">g</span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:2.0574399999999997em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714399999999998em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">4</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop"><span class="mord mathrm">M</span><span class="mord mathrm">C</span><span class="mord mathrm">Q</span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">+</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop"><span class="mord mathrm">S</span><span class="mord mathrm">e</span><span class="mord mathrm">l</span><span class="mord mathrm">A</span><span class="mord mathrm" style="margin-right:0.01389em;">v</span><span class="mord mathrm" style="margin-right:0.01389em;">g</span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">+</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop"><span class="mord mathrm">L</span><span class="mord mathrm">o</span><span class="mord mathrm">c</span><span class="mord mathrm">A</span><span class="mord mathrm" style="margin-right:0.01389em;">v</span><span class="mord mathrm" style="margin-right:0.01389em;">g</span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">+</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop"><span class="mord mathrm">O</span><span class="mord mathrm">p</span><span class="mord mathrm">e</span><span class="mord mathrm">n</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">.</span></span></span></span></span></p>
+<blockquote>
+<p>人话：Grid 的 2×2 与 3×3 不是六个独立大项，而是先各折成一个任务分；这样四类能力在总分里权重相同。</p>
+</blockquote>
+<h3 id="核心结果"><a class="markdownIt-Anchor" href="#核心结果"></a> 核心结果</h3>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">MCQ</th>
+<th style="text-align:right">Sel 3×3</th>
+<th style="text-align:right">Loc 3×3</th>
+<th style="text-align:right">Open-QA</th>
+<th style="text-align:right">Avg</th>
+<th>读法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gemini 3.1 Pro</td>
+<td style="text-align:right">86.0</td>
+<td style="text-align:right">87.3</td>
+<td style="text-align:right">83.3</td>
+<td style="text-align:right">60.6</td>
+<td style="text-align:right">80.4</td>
+<td>最强闭源仍开放命名掉 25.4 点</td>
+</tr>
+<tr>
+<td>Qwen3.5-27B</td>
+<td style="text-align:right">59.1</td>
+<td style="text-align:right">63.9</td>
+<td style="text-align:right">56.2</td>
+<td style="text-align:right">28.7</td>
+<td style="text-align:right">53.0</td>
+<td>开源较大模型仍不饱和</td>
+</tr>
+<tr>
+<td>Qwen3-VL-8B</td>
+<td style="text-align:right">52.0</td>
+<td style="text-align:right">45.3</td>
+<td style="text-align:right">32.5</td>
+<td style="text-align:right">29.1</td>
+<td style="text-align:right">40.8</td>
+<td>基线 8B</td>
+</tr>
+<tr>
+<td>InternVL3.5-8B</td>
+<td style="text-align:right">35.5</td>
+<td style="text-align:right">31.6</td>
+<td style="text-align:right">7.4</td>
+<td style="text-align:right">10.3</td>
+<td style="text-align:right">24.0</td>
+<td>MCQ 与 Loc 3×3 差 28.1 点</td>
+</tr>
+<tr>
+<td>Qwen3-VL-2B†</td>
+<td style="text-align:right">70.7</td>
+<td style="text-align:right">31.3</td>
+<td style="text-align:right">50.8</td>
+<td style="text-align:right">18.5</td>
+<td style="text-align:right">45.2</td>
+<td>Avg +25.0，超过未微调 8B</td>
+</tr>
+<tr>
+<td>Qwen3-VL-4B†</td>
+<td style="text-align:right">76.8</td>
+<td style="text-align:right">61.3</td>
+<td style="text-align:right">60.5</td>
+<td style="text-align:right">26.5</td>
+<td style="text-align:right">58.5</td>
+<td>Avg +24.8</td>
+</tr>
+<tr>
+<td>Qwen3-VL-8B†</td>
+<td style="text-align:right">80.0</td>
+<td style="text-align:right">70.5</td>
+<td style="text-align:right">64.3</td>
+<td style="text-align:right">33.9</td>
+<td style="text-align:right">62.7</td>
+<td>Avg +21.9</td>
+</tr>
+<tr>
+<td>InternVL3.5-8B†</td>
+<td style="text-align:right">69.3</td>
+<td style="text-align:right">59.4</td>
+<td style="text-align:right">37.9</td>
+<td style="text-align:right">14.1</td>
+<td style="text-align:right">48.3</td>
+<td>Avg +24.3</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>数据来源：Table 2；† 表示在 VisualWorldBench-50K 上微调。所有数字均为百分比，Grid 为该尺寸下的单任务结果，Avg 为四任务平均。</em></p>
+<p>这张表最该看的不是“谁第一”，而是同一行的断裂：InternVL3.5-8B 的 MCQ 35.5% 听起来还能做，Loc 3×3 却只有 7.4%；Qwen3-VL-2B 微调后 Avg 45.2%，反而越过未微调的 Qwen3-VL-8B（40.8%）。定向监督确实填上了基准暴露的洞，但 Open-QA 的提升明显小于 MCQ 与定位，说明“会选”比“会命名”更容易被这批数据修好。</p>
+<p><img src="/img/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/img_b0c8f2319c1ef58e5d9b034fe8c0522543d61672f0d4357ab6b48f060bdbbb03.png" srcset="/img/loading.gif" lazyload alt="Figure 4：域、分类深度与目标标签留出的能力剖面" /></p>
+<p><em>图注：(a) 不同域的差异；(b) 分类越深，Grid-Sel 越难；© 去掉留出类别的目标标签后，选择与定位仍比闭集识别获得更大的增益。</em></p>
+<h3 id="泛化与留出实验"><a class="markdownIt-Anchor" href="#泛化与留出实验"></a> 泛化与留出实验</h3>
+<p>Table 3 的迁移结果很一致：Qwen3-VL-2B† 在五个公开细粒度 MCQ 上平均 +14.5 点，在 iNat21 两个 split 上平均 +16.2 点，在 WorldVQA 上 +5.2 点；8B 版本对应为 +9.8、+12.3、+7.9 点；InternVL3.5-8B† 为 +14.0、+7.2、+4.7 点。四个 SFT 模型在七个公开评测面上全部提升，没有“只会在自家基准上涨”。</p>
+<p>Appendix J 把 40% 的基准类别作为目标标签留出，并删除 SFT 数据里所有以这些类别为真值的记录：</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th style="text-align:right">MCQ</th>
+<th style="text-align:right">Sel 3×3</th>
+<th style="text-align:right">Loc 3×3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Instruct baseline</td>
+<td style="text-align:right">28.0</td>
+<td style="text-align:right">10.9</td>
+<td style="text-align:right">20.2</td>
+</tr>
+<tr>
+<td>Holdout model</td>
+<td style="text-align:right">35.1</td>
+<td style="text-align:right">30.3</td>
+<td style="text-align:right">41.2</td>
+</tr>
+<tr>
+<td>Full model</td>
+<td style="text-align:right">70.6</td>
+<td style="text-align:right">31.3</td>
+<td style="text-align:right">51.6</td>
+</tr>
+<tr>
+<td>Holdout − Baseline</td>
+<td style="text-align:right">+7.1</td>
+<td style="text-align:right">+19.4</td>
+<td style="text-align:right">+21.0</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>数据来源：Table 15；仅统计真值类别落入留出集合的 5,729 条 MCQ、1,653 条 Grid-Sel 与 1,377 条 Grid-Loc。</em></p>
+<p>Grid-Sel 的 holdout 模型 30.3% 已接近 full model 的 31.3%，Grid-Loc 也从 20.2% 提到 41.2%；MCQ 却只有 +7.1 点，full model 则到 70.6%。这支持“选择与定位更可迁移”的读法，但不能推出严格的“记忆/泛化二分”：留出类别仍可能作为干扰项出现在训练数据里，也没有证明它们不在预训练数据里；full 与 holdout 的训练量还相差 25.1%，二者的差距不只来自类别监督。</p>
+
+<div class="callout" data-callout="ed-warning">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">留出实验的边界</div>
+</div>
+<div class="callout-content"><p>目标标签被移除，不等于类别从训练数据里彻底消失：它们仍可能作为干扰项出现，也没有排除预训练泄漏。因此 Table 15 支持“任务间迁移不同”，不能直接升级为“严格泛化证明”。</p>
+</div></div><h3 id="消融与公平性"><a class="markdownIt-Anchor" href="#消融与公平性"></a> 消融与公平性</h3>
+<p>论文没有传统的“逐组件开关”消融，主要用任务差异、域/深度分层和留出实验做机制证据。最接近反事实的是 target-label holdout：拿掉某类别的目标标签后，看哪些任务还能进步。它能支持“不同任务对类别监督的依赖不同”，但不能单独证明是某个网络模块造成了迁移。</p>
+<p>有三处比较条件需要特别留意。第一，公开 MCQ 是四选一，VisualWorldBench 的 MCQ 是二十选一，两者绝对分数不能直接横比，只能看同一模型微调前后的增量。第二，SFT 算力随模型规模变化（2B 用 8×H200、4B/8B 用 16×H200），且只报一个 checkpoint；没有多 seed 方差，不能把 1–2 点差异当成稳定结论。第三，Open-QA judge 只在 Doubao-Seed 2.0 Pro 的 200 个判断上做了人工验证：一致率 94.0%、precision 98.0%、recall 90.7%、Cohen’s <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>κ</mi><mo>=</mo><mn>0.880</mn></mrow><annotation encoding="application/x-tex">\kappa=0.880</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">κ</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">8</span><span class="mord">8</span><span class="mord">0</span></span></span></span>，但换模型或换类别分布后的可靠性未知。</p>
+<hr />
+<h2 id="5️⃣-学术评价"><a class="markdownIt-Anchor" href="#5️⃣-学术评价"></a> 5️⃣ 学术评价</h2>
+<p><strong>优点：</strong></p>
+<ol>
+<li>干扰项构造有明确的因果控制变量。 分类树距离把“蒙对”变成可量化的设计问题，60% 近邻 MCQ 与 &gt;99% sibling Grid 让难度不再只由原始数据分布决定。</li>
+<li>四任务拆分确实抓到了单一指标藏住的断裂。 InternVL3.5-8B 的 MCQ–Loc 3×3 差距 28.1 点、Gemini 3.1 Pro 的 MCQ–Open 差距 25.4 点，跨模型族重复出现，不是单个模型的偶发现象。</li>
+<li>质控没有把前沿模型当自动删除器。 三模型只触发人工复核，未flagged 样本另做 800 条随机审计，3.4% 的问题率也被公开；这比“按模型正确率筛难题”诚实。</li>
+<li>留出实验把“训练是否只是背标签”往前推了一步。 它没有只报自家基准上涨，而是检查目标标签被移除后的跨任务增益，并明确列出无法排除预训练泄漏与干扰项暴露。</li>
+</ol>
+<p><strong>局限：</strong></p>
+<ol>
+<li>受控网格与自然场景之间仍有距离。 2×2/3×3 拼图把目标与干扰同时摆在干净背景里；真实多物体场景有遮挡、尺度变化、上下文歧义，Grid-Loc 的低分可能混入对拼图格式与坐标约定的不适应。</li>
+<li>发布集并不域平衡。 Other 域在 MCQ 里只有 2 条，Scene 也只有 368 条；作者自己提醒不要过度解读稀疏域。八域覆盖在名义上很广，在样本分布上并不均匀。</li>
+<li>Open-QA 的最终裁判仍有模型依赖。 200 条 Doubao 验证足以说明 judge 不是随机乱判，却不足以证明跨域、跨模型都稳定；类别别名不完整时，假拒绝仍可能压低开放命名分数。</li>
+<li>训练结论的统计强度有限。 四组 SFT 只报一个收敛 checkpoint，没有种子/方差；不同规模的 GPU-hours 也不同，无法把全部增益归因于数据本身，而不是训练预算或 checkpoint 选择。</li>
+</ol>
+<hr />
+<h2 id="6️⃣-局限与可扩展方向"><a class="markdownIt-Anchor" href="#6️⃣-局限与可扩展方向"></a> 6️⃣ 局限与可扩展方向</h2>
+<ol>
+<li>从拼图走向自然多物体场景。 保持分类学近邻干扰，把多目标、遮挡、复杂背景加回来；指标同时看目标定位与细粒度命名。若自然场景下四任务 dissociation 消失，说明当前部分差距来自受控格式而非知识本身。</li>
+<li>做层级感知评分。 当前 judge 对“答属不答种”一律判错；可以另报严格准确率与层级距离加权分，把“完全不懂”和“知道大概但不够细”分开。若两种分数排名一致，严格 judge 的争议影响就有限。</li>
+<li>把视觉 grounding 与外部知识检索拆开。 给模型同一套外部分类学/知识库，比较有无检索时的四任务表现；若 Open-QA 大幅提升而 Loc 不变，说明命名瓶颈更偏知识访问，定位瓶颈更偏视觉空间对齐。</li>
+<li>扩大架构与训练预算的交叉验证。 在更多 MoE、不同视觉 encoder、不同 SFT 预算上重复四任务与留出实验；若小模型靠定向数据超过大模型的趋势只在 Qwen 上出现，就不能当成普遍规律。</li>
+<li>公开更细的裁决与污染审计。 除了规则，还应发布标注者一致性、逐题裁决、来源许可与时间切分；若同一来源在训练与测试中仅做了图像去重而类别/模板泄漏仍在，后续版本需要更强的时间或来源隔离。</li>
+</ol>
+<hr />
+<h2 id="7️⃣-最后总结"><a class="markdownIt-Anchor" href="#7️⃣-最后总结"></a> 7️⃣ 最后总结</h2>
+<p>这篇论文的价值不在于又造了一个“更大的图像分类榜”，而在于把细粒度视觉知识拆成了一个有对照的诊断台：近邻干扰项控制概念难度，Grid 任务控制视觉竞争，Open-QA 控制候选开放度，三者共同揭穿了“闭集识别好就等于视觉世界知识扎实”的错觉。50K 训练资源与跨公开基准的迁移结果说明这些断层有可修的空间，但留出实验也提醒我们：选择与定位的增益不能直接等同于通用记忆能力的提升。</p>
+<p>我最看重的是它的<span class="mark-strong">任务解耦</span>，最保留的是它的<span class="mark-strong">受控格式与统计强度</span>。下一步最该验证的，是把同一套分类学近邻设计搬到自然多物体场景，并在更多架构、更多随机种子上重跑；如果四任务 dissociation 仍在，VisualWorldBench 就不只是一个榜单，而会成为 MLLM 视觉知识诊断的常规坐标。</p>
+<hr />
+<h2 id="8️⃣-三句速记"><a class="markdownIt-Anchor" href="#8️⃣-三句速记"></a> 8️⃣ 三句速记</h2>
+
+<details class="callout" data-callout="summary" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">点开展开</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ol>
+<li>21,291 叶类、32,541 题、四种任务：近邻干扰项把“排除法蒙对”压下去。</li>
+<li>最强闭源 Avg 80.4%，InternVL3.5-8B 的 MCQ 35.5% 对 Loc 3×3 7.4%：细粒度知识不是单一分数。</li>
+<li>50K 定向训练带来 21–25 点增益并迁移到公开基准；留出类别的选择/定位增益大于 MCQ，但不等于严格证明泛化。</li>
+</ol>
+</div></details>
+</div>
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E8%AF%84%E6%B5%8B%E4%B8%8E%E9%AA%8C%E8%AF%81/" class="category-chain-item">评测与验证</a>
+  
+  
+    <span>></span>
+    
+  <a href="/categories/%E8%AF%84%E6%B5%8B%E4%B8%8E%E9%AA%8C%E8%AF%81/Paper/" class="category-chain-item">Paper</a>
+  
+  
+
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Paper%E7%B2%BE%E8%AF%BB/" class="print-no-link">#Paper精读</a>
+      
+        <a href="/tags/Benchmark/" class="print-no-link">#Benchmark</a>
+      
+        <a href="/tags/Multimodal/" class="print-no-link">#Multimodal</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs</div>
+      <div>https://yyhchen.github.io/2026/11/29/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>yhchen</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年11月29日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/11/28/paper-an-algebraic-quantization-of-gravity-from-the-null-cone/" title="Paper精读｜An algebraic quantization of gravity from the null cone">
+                        <span class="hidden-mobile">Paper精读｜An algebraic quantization of gravity from the null cone</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://yyhchen.github.io/" target="_blank" rel="nofollow noopener"><span>yhchen design</span></a> <i class="iconfont icon-code"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>based Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/blog-home.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
