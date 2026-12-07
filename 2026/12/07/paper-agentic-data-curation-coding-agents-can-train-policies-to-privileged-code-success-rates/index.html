@@ -1,0 +1,1410 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon-32x32.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="yhchen">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="机器人模仿学习的 teacher–student gap 可以完全交给 coding agent 处理：agent 读失败 rollout、按代码节点定位失败、修特权代码、重采数据、重训策略，在 11 个单任务上把学生成功率从 31.4% 推到 98.0%，两个仿真孪生策略 zero-shot 上真机分别 20&#x2F;20 与 19&#x2F;20；代价是单任务约 10 小时 agent 工时，而最终配方最多用了">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates">
+<meta property="og:url" content="https://yyhchen.github.io/2026/12/07/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/index.html">
+<meta property="og:site_name" content="yhchen&#39;s blog">
+<meta property="og:description" content="机器人模仿学习的 teacher–student gap 可以完全交给 coding agent 处理：agent 读失败 rollout、按代码节点定位失败、修特权代码、重采数据、重训策略，在 11 个单任务上把学生成功率从 31.4% 推到 98.0%，两个仿真孪生策略 zero-shot 上真机分别 20&#x2F;20 与 19&#x2F;20；代价是单任务约 10 小时 agent 工时，而最终配方最多用了">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_2a5626f297d82f9781fe95a1e29717b20957c67ad54d9442bacf78b93d96eee9.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_4568c53d211e3169ec82637332096ad5f43c2c4fc35637d8516efc369c41ae94.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_5e42fdbca27c485c49a7f922dbe89e30914a6348b14e1e47c338767263968a48.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_324136f32dae8a4dc16e3e7a33171313d3ee2a6f1cbb5e8b6645739d009f6c85.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_7adfebed58e80da5a2497138cf11153a552ff9ffeb295abe520892df02bb1865.png">
+<meta property="article:published_time" content="2026-12-07T06:25:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T06:25:00.000Z">
+<meta property="article:author" content="yhchen">
+<meta property="article:tag" content="Paper精读">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="Harness">
+<meta property="article:tag" content="机器人">
+<meta property="article:tag" content="模仿学习">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_2a5626f297d82f9781fe95a1e29717b20957c67ad54d9442bacf78b93d96eee9.png">
+  
+  
+  
+  <title>Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates - yhchen&#39;s blog</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/paper-reading.css">
+<link rel="stylesheet" href="/css/blog-redesign.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"yyhchen.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":50,"cursorChar":"_","loop":false,"scope":["home"]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>yhchen&#39;s blog</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>主页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/paper-reading/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>专题目录</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>足迹·论文库</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_2a5626f297d82f9781fe95a1e29717b20957c67ad54d9442bacf78b93d96eee9.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.45)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 14:25" pubdate>
+          2026-12-07 14:25:00
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          8.7k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          73 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar category-bar" style="margin-right: -1rem">
+    
+
+
+
+
+
+<div class="category-list">
+  
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="智能体与Harness"
+        id="heading-2ea67f00efc10b35155f366a42dd3333" role="tab" data-toggle="collapse" href="#collapse-2ea67f00efc10b35155f366a42dd3333"
+        aria-expanded="true"
+      >
+        智能体与Harness
+        <span class="list-group-count">(22)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-2ea67f00efc10b35155f366a42dd3333"
+           role="tabpanel" aria-labelledby="heading-2ea67f00efc10b35155f366a42dd3333">
+        
+        
+          
+          
+  <div class="category-post-list">
+    
+    
+  </div>
+
+          
+  
+    
+    
+    
+    <div class="category-sub row nomargin-x">
+      <a class="category-subitem 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
+        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
+        aria-expanded="true"
+      >
+        Paper
+        <span class="list-group-count">(22)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-d0a662a5235ecde30739fe50cf0de830"
+           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2026/12/07/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/" title="Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates"
+           class="list-group-item list-group-item-action
+           active">
+          <span class="category-post">Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/06/paper-auto-configuring-scientific-simulators-with-lightweight-coding-agent-adapters/" title="Paper精读｜Auto-Configuring Scientific Simulators with Lightweight Coding-Agent Adapters"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Auto-Configuring Scientific Simulators with Lightweight Coding-Agent Adapters</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/27/paper-agentic-longlive-asynchronous-agentic-memory-for-long-video-generation/" title="Paper精读｜Agentic LongLive: Asynchronous Agentic Memory for Long Video Generation"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Agentic LongLive: Asynchronous Agentic Memory for Long Video Generation</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/20/paper-a-society-of-ai-scientists/" title="Paper精读｜A Society of AI Scientists"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜A Society of AI Scientists</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/19/paper-stream-of-belief-eliciting-collective-intelligence-through-latent-belief-dynamics/" title="Paper精读｜Stream of Belief: Eliciting Collective Intelligence through Latent Belief Dynamics"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Stream of Belief: Eliciting Collective Intelligence through Latent Belief Dynamics</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/14/paper-the-last-ai-built-by-humans-toward-genuine-recursive-self-improvement/" title="Paper精读｜The Last AI Built by Humans: Toward Genuine Recursive Self-Improvement"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜The Last AI Built by Humans: Toward Genuine Recursive Self-Improvement</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/09/paper-continual-learning-mechanisms-compose-for-long-horizon-memorization/" title="Paper精读｜Continual Learning Mechanisms Compose for Long-Horizon Memorization"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Continual Learning Mechanisms Compose for Long-Horizon Memorization</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/04/paper-harness-of-harness-multi-day-autonomous-software-development-with-continual-improvement/" title="Paper精读｜Harness-of-Harness: Multi-Day Autonomous Software Development with Continual Improvement"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Harness-of-Harness: Multi-Day Autonomous Software Development with Continual Improvement</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/03/paper-whale-a-simple-recipe-for-joint-harness-weight-optimization/" title="Paper精读｜WHALE: A Simple Recipe for Joint Harness–Weight Optimization"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜WHALE: A Simple Recipe for Joint Harness–Weight Optimization</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/30/paper-wikiskill-compiling-agent-experience-into-persistent-knowledge-for-skill-evolution/" title="Paper精读｜WikiSkill: Compiling Agent Experience into Persistent Knowledge for Skill Evolution"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜WikiSkill: Compiling Agent Experience into Persistent Knowledge for Skill Evolution</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/27/paper-prime-agent-a-self-improving-rlm-harness/" title="Paper精读｜Prime Agent: A Self-Improving RLM Harness"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Prime Agent: A Self-Improving RLM Harness</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/26/paper-envharness-awakening-static-worlds-for-agent-learning/" title="Paper精读｜EnvHarness: Awakening Static Worlds for Agent Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜EnvHarness: Awakening Static Worlds for Agent Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/14/paper-why-does-claude-md-keep-growing-catastrophic-remembering-in-agentic-coding/" title="Paper精读｜Why Does CLAUDE.md Keep Growing? Catastrophic Remembering in Agentic Coding"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Why Does CLAUDE.md Keep Growing? Catastrophic Remembering in Agentic Coding</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/11/paper-llmrouter-unified-infrastructure-for-developing-evaluating-and-deploying-llm-routers/" title="Paper精读｜LLMRouter: Unified Infrastructure for Developing, Evaluating, and Deploying LLM Routers"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜LLMRouter: Unified Infrastructure for Developing, Evaluating, and Deploying LLM Routers</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/10/paper-argus-a-general-purpose-agentic-runtime-for-long-horizon-reasoning/" title="Paper精读｜Argus: A General-Purpose Agentic Runtime for Long-Horizon Reasoning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Argus: A General-Purpose Agentic Runtime for Long-Horizon Reasoning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/07/paper-longhorizon-harness-advancing-long-horizon-agents-for-real-world-tasks/" title="Paper精读｜LongHorizon-Harness: Advancing Long-Horizon Agents for Real-World Tasks"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜LongHorizon-Harness: Advancing Long-Horizon Agents for Real-World Tasks</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/04/paper-memharness-memory-is-reconstructed-not-replayed/" title="Paper精读｜MemHarness: Memory Is Reconstructed, Not Replayed"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜MemHarness: Memory Is Reconstructed, Not Replayed</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/25/paper-arex-towards-a-recursively-self-improving-agent-for-deep-research/" title="Paper精读｜AREX: Towards a Recursively Self-Improving Agent for Deep Research"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜AREX: Towards a Recursively Self-Improving Agent for Deep Research</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/24/paper-language-model-harnesses-are-compositional-generalizers/" title="Paper精读｜Language model harnesses are compositional generalizers"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Language model harnesses are compositional generalizers</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/08/paper-harness-engineering-for-self-improvement/" title="Paper精读｜Harness Engineering for Self-Improvement"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Harness Engineering for Self-Improvement</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/06/16/paper-harnessx-a-composable-adaptive-and-evolvable-agent-harness-foundry/" title="Paper精读｜HarnessX: A Composable, Adaptive, and Evolvable Agent Harness Foundry"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜HarnessX: A Composable, Adaptive, and Evolvable Agent Harness Foundry</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/10/paper-skillos-learning-skill-curation-for-self-evolving-agents/" title="Paper精读｜SkillOS: Learning Skill Curation for Self-Evolving Agents"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SkillOS: Learning Skill Curation for Self-Evolving Agents</span>
+        </a>
+      
+    
+  </div>
+
+        
+      </div>
+    </div>
+  
+        
+      </div>
+    </div>
+  
+</div>
+
+
+  </aside>
+
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <div class="paper-reading">
+<nav class="post-breadcrumb" aria-label="文章位置">
+      <a href="&#x2F;">首页</a>
+      <span class="bc-sep">/</span>
+      <a href="&#x2F;#cat&#x3D;papers">论文精读</a>
+      <span class="bc-sep">/</span>
+      <a class="bc-current" href="&#x2F;#cat&#x3D;agents">智能体与Harness</a>
+      <span class="bc-kind is-paper">论文精读</span>
+    </nav>
+<h1 id="paper精读agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates"><a class="markdownIt-Anchor" href="#paper精读agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates"></a> Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates</h1>
+
+<div class="callout" data-callout="abstract">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">一句话结论</div>
+</div>
+<div class="callout-content"><p>机器人模仿学习里，特权代码（teacher）能跑到 99%，学生策略却常常只有三成；本文把&quot;找数据毛病&quot;整个交给一个 coding agent——它读失败 rollout、改教师代码、重采数据、重训策略，用模拟器里的成功率当验证器，在 11 个单任务上把学生从 <span class="mark-number">31.4%</span> 推到 <span class="mark-number">98.0%</span>，代价是每次约 10 小时 agent 工时和几十美元 API 费。</p>
+</div></div>
+<details class="callout" data-callout="cite" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-quote"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+</div>
+<div class="callout-title-inner">论文信息（点开折叠）</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ul>
+<li>论文标题：Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates</li>
+<li>arXiv：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.06252">https://arxiv.org/abs/2612.06252</a>（v1，2026-12-03，<a target="_blank" rel="noopener" href="http://cs.RO">cs.RO</a>）</li>
+<li>作者：Xinyue Zhu, Shuangyu Xie, Kaiyuan Chen, Uksang Yoo, Yuke Zhu, Linxi “Jim” Fan, Spencer Huang, Ken Goldberg</li>
+<li>机构：UC Berkeley / NVIDIA</li>
+<li>日期：2026-12-03</li>
+<li>阅读范围：正文 §1–§7 全读，Figure 1–7 与 Table 1–5 逐项核对；附录 A（官方配方与预算）、B（循环细节）、C（每个实验的最终配方）、D（资源开销）全读。全文 16 页，无未获取部分；GPU 小时数是论文本身没有报告，不是没读到。</li>
+</ul>
+</div></details><hr />
+<h2 id="1️⃣-论文想解决什么问题"><a class="markdownIt-Anchor" href="#1️⃣-论文想解决什么问题"></a> 1️⃣ 论文想解决什么问题</h2>
+<p>先把这个任务的输入输出说清楚。给定一个仿真场景和一条任务描述，系统要产出一个只吃传感器输入（状态向量或相机图像）的策略 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span></span></span></span>，让它在 200 个没见过的场景里把任务做成。数据不靠人遥操作，而靠一段特权代码（privileged code）：它能读仿真器里的物体真实位姿、接触状态、内部计时器，因此可以写得很死、很难失败。这段代码采出的（观测，动作）对就是训练集。</p>
+<p>问题出在这两段之间。代码 100% 成功，训练出来的策略可能只有 <span class="mark-number">12%</span>。作者把它命名为 teacher–student performance gap，并在 Figure 2 里用最干净的方式钉住了它：四个 MimicGen 任务，每个任务让四个不同的 coding agent 各写一版特权代码，四版代码在 200 个留出场景上都至少 97% 成功；再用同一套 ACT、同样的训练流程、每版 1000 条示教，训出来的学生从 10% 到 69% 不等。更扎心的是，教师成功率最高的那一版并没有训出最好的学生——如果差距只是&quot;教师够不够强&quot;，这条曲线不该这么散。</p>
+<p><img src="/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_2a5626f297d82f9781fe95a1e29717b20957c67ad54d9442bacf78b93d96eee9.png" srcset="/img/loading.gif" lazyload alt="Figure 2：教师成功率与学生的关系" /></p>
+<p><em>图注：四个 MimicGen 任务（Coffee / Mug Cleanup / Square / Kitchen），每个任务四行，蓝点是特权代码（全部接近 100%），橙点是只用 1000 条示教训出的 ACT 策略。差距从十几个点到九十个点不等，且与教师成功率的排序无关。</em></p>
+<p>作者把差距归到三条数据性质上，这三条不是拍脑袋来的，各对应一条经典失效机制：</p>
+<ol>
+<li><strong>可观测性（observability）</strong>：代码用了策略看不见的信息。最典型的是停顿——代码在等一个内部计时器，画面上什么都没变，策略不知道该等还是该动，于是卡住或者提前动。</li>
+<li><strong>一致性（consistency）</strong>：同一个画面下代码走了两条不同的路。比如抓罐子时手腕有两个角度，30% 的示教用 A，70% 用 B，策略学到的是两个峰，输出被平均成一个不对的姿态。</li>
+<li><strong>鲁棒性（robustness）</strong>：代码太准，从不犯错，示教里因此没有任何&quot;偏了怎么救&quot;的样本。策略只要偏一点，就进入训练分布外的状态，再也回不来。</li>
+</ol>
+<p>这个框架之所以有用，是因为它把&quot;数据不好&quot;翻译成了可检查的、有限种类的毛病。但它也解释了为什么旧办法都不够：加数据只是把同样的毛病采更多遍；加训练时长是在拟合一个自相矛盾的目标；DAgger 需要一个人工 oracle 在策略自己的状态上标注动作，而在仿真里这个 oracle 恰好就是那段特权代码，可没人把它接上去；数据选择类工作（CUPID、influence function 那一类）只在已有示教里挑，改不了生成示教的那段程序。</p>
+<p>人肉流程本来是可以的：一个机器人学习工程师看 rollout、提假设、改采集、重训，一轮轮磨。作者说单个任务常要几天到几周，而且没人有耐心磨几十轮。本文押的注就是——这件事的结构恰好适合 coding agent：有可自动判定的验证器（模拟器成功率），有可直接编辑的因果源头（那段代码），有可以读的数据（观测与动作序列，而不是只能看视频猜）。</p>
+<hr />
+<h2 id="2️⃣-核心洞察"><a class="markdownIt-Anchor" href="#2️⃣-核心洞察"></a> 2️⃣ 核心洞察</h2>
+
+<div class="callout" data-callout="important">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+</div>
+<div class="callout-title-inner">三条核心洞察</div>
+</div>
+<div class="callout-content"><p></p>
+<ol>
+<li><strong>差距是数据的属性，不是策略的属性。</strong> 同一套 ACT、同样的训练流程，只换示教来源，成功率能从 10% 跳到 69%，说明瓶颈在&quot;教什么&quot;，不在&quot;怎么学&quot;。论文因此把策略架构和训练算法全部冻结，只让 agent 动代码、数据和配方。</li>
+<li><strong>特权代码是唯一一处既能改、又能验证的地方。</strong> 它生成数据（因果上游），又能在仿真里跑到接近满分（可信的参照），而它的失败模式可以直接映射成数据缺陷。这让&quot;改代码 → 重采 → 重训 → 看分数&quot;成为一个闭合并可自动化的回路。</li>
+<li><strong>诊断比生成更难，所以要给 agent 工具而不是让它自由发挥。</strong> 论文没有指望 agent 盯着视频就能想出毛病，而是给了节点对齐的失败分析和一个五条的修复指南库，把&quot;猜&quot;变成&quot;查&quot;。</li>
+</ol>
+</div></div><p>第一条的证据是 Figure 2 的横向对比以及 Table 2 的三列设计：benchmark 数据、初始代码数据、最终代码数据，三者只差数据与配方。第二条的证据是整个方法的形态——agent 从头到尾只编辑 GaP 程序和采集/训练参数，从不改策略网络。第三条的证据在 §5.1：agent 反复调用失败分析工具定位节点，再自己写脚本做四类对照（策略 vs 代码、失败 vs 成功、示教互比、回放视频），而 Figure 6 显示最终保留下来的改动集中在少数几类工具上。</p>
+<hr />
+<h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
+<p><img src="/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_4568c53d211e3169ec82637332096ad5f43c2c4fc35637d8516efc369c41ae94.png" srcset="/img/loading.gif" lazyload alt="Figure 1：Agentic Data Curation 的四联总览" /></p>
+<p><em>图注：(a) 教师成功、学生失败的典型画面；(b) 循环——写特权代码、采数据训 π0、评估分析失败、精修代码/数据/训练，agent 在中间迭代 [c,d,π]；© 同一任务整理前后的轨迹：前有停顿、双策略、大动作、无纠错，后为单一策略、平滑、带恢复；(d) 平均成功率 34.5 / 31.4 / 98.0。</em></p>
+<h3 id="组件1改进运行器improvement-run"><a class="markdownIt-Anchor" href="#组件1改进运行器improvement-run"></a> 组件1：改进运行器（improvement run）</h3>
+<ul>
+<li><strong>是什么</strong>：一次实验 = 一个 <span class="mark-entity">Claude Opus 5.5</span> session，住在一个沙箱工作区里，工作区里有任务描述、初始代码、策略、工具和一个预算账本。所有迭代合起来叫一次改进运行，产出提交给留出集评测的策略 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>π</mi><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\pi^{*}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.688696em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.688696em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∗</span></span></span></span></span></span></span></span></span></span></span></span>。</li>
+<li><strong>为什么需要</strong>：这件事的本质是连续做几十次实验。没有运行器，agent 会在等训练的几个小时里丢掉上下文，或者无限次提交留出集、把评测集当训练集用。预算账本把&quot;采集多少条示教、训多少步、提交几次&quot;变成硬约束，也让成本可核算。</li>
+<li><strong>怎么做</strong>：驱动在三种时刻开一个新 turn——某个 job 结束、新 checkpoint 的自动评估落地、或每两小时。唤醒消息第一行是预算余额（剩余示教数、训练步数、提交次数、已用工作时长），后面是所有 job 的状态。agent 以 WAIT 或 DONE 结束每个 turn，并维护一份&quot;试过什么、为什么、结果如何&quot;的日志当作跨 turn 记忆。只有 turn 内的时间计入工作时长，等训练的时间不算。</li>
+<li><strong>代价</strong>：10 小时的&quot;工时&quot;预算听起来轻，但它排除了排队与训练时间；论文没有给墙钟时间。另外每个实验都要另起一个 authoring agent 写初始代码（§3.1），这部分开销不在 10 小时里，也没单列。</li>
+</ul>
+<h3 id="组件2教师程序graph-as-policy"><a class="markdownIt-Anchor" href="#组件2教师程序graph-as-policy"></a> 组件2：教师程序（graph-as-policy）</h3>
+<ul>
+<li><strong>是什么</strong>：一段 Python 程序，组织成图（graph-as-policy，<span class="mark-entity">GaP</span>），节点是感知与动作模块：定位物体、下降、闭合夹爪、搬运、插入、检查抓取。</li>
+<li><strong>为什么需要</strong>：它是学生数据的唯一来源，也是整个回路的因果把手。改不动它，就只能在数据层面做筛选。</li>
+<li><strong>怎么做</strong>：一个独立的 authoring agent 在 200 个开发场景上反复改这段程序，直到成功率至少 98%；再在 500 个留出场景上验证至少 97% 才接受。这层筛子保证了&quot;教师是可信的&quot;，后面所有学生失败都不能甩锅给教师。</li>
+<li><strong>代价</strong>：初始代码的质量方差极大。Table 2 里 LiftPegUpright 的初始代码数据直接能训出 97.0%，而 Square 的初始代码数据训出 0.0%，Put Pot 只有 2.5%。同一套方法、同一个模型，起点差出这么多，说明 authoring 这一步本身不稳定，而论文没有对这一步做任何分析或多次采样。</li>
+</ul>
+<h3 id="组件3采集与训练工具"><a class="markdownIt-Anchor" href="#组件3采集与训练工具"></a> 组件3：采集与训练工具</h3>
+<ul>
+<li><strong>是什么</strong>：三个可调的东西——采多少条示教（demos 计费）、怎么采（干净采集、动作加噪、状态扰动）、训多久与怎么执行（训练步数、batch、每次执行多少个预测动作、取哪个 checkpoint）。</li>
+<li><strong>为什么需要</strong>：干净示教只覆盖代码正常执行时经过的状态。策略会犯小错，小错带它离开这条轨迹，而那条轨迹上没有数据。要让它学会回来，示教里必须出现&quot;偏了之后怎么纠正&quot;。</li>
+<li><strong>怎么做</strong>：噪声注入沿用 DART 的思路——动作上加噪，但把代码本来想执行的动作记成更正标签，于是每条含噪示教都带一段纠错。状态扰动则是直接推一下机器人或物体，记录恢复过程。agent 自己决定用哪种扰动、在哪个节点加、加多大幅度、采多少条、以及清洁数据与扰动数据怎么混。</li>
+<li><strong>代价</strong>：噪声不是越大越好。Coffee 上把噪声尺度从 0.05 翻到 0.1，开发集从 97/100 掉到 46/100（§5.4）。这属于 agent 自己撞出来、再自己退回去的坑，也说明这套工具对超参敏感，靠的是试错预算而不是先验。</li>
+</ul>
+<h3 id="组件4失败诊断本文最值得抄的部分"><a class="markdownIt-Anchor" href="#组件4失败诊断本文最值得抄的部分"></a> 组件4：失败诊断（本文最值得抄的部分）</h3>
+<ul>
+<li><strong>是什么</strong>：两件工具。节点对齐的失败分析（<span class="mark-entity">node-aligned failure analysis</span>）把每条失败 rollout 与代码的示教按图节点对齐，输出三组事实：每个节点上首次偏离的失败条数、失败是怎么结束的（掉落/卡住/门没关）、以及在抓取、释放、接触这些时刻策略状态相对代码容差的离散程度；它还会标出示教里的可疑缺陷（长停顿、节点内双策略、手臂接触、大幅腕转）并给出这些位置上的失败率。五条修复指南按三条数据性质分组，各给症状、支持它的证据、候选修法。</li>
+<li><strong>为什么需要</strong>：只看成功率，agent 知道的只有&quot;这次比上次好/差&quot;，无法定位到&quot;哪一步、为什么&quot;。有了节点对齐，&quot;第 5 个节点开始偏&quot;和&quot;这个节点有两套抓取角度&quot;能同时对上来，假设就从天上掉下来了。</li>
+<li><strong>怎么做</strong>：以 Coffee 为例（Figure 4a）：58/100 条 rollout 失败，失败起点最多的是 push（19 条）、下降抓取（15 条）和 align（9 条）；抓取处按角度分组，占示教 30% 的 A 角度失败率 74%，占 70% 的 B 角度失败率 48%。工具把&quot;两个角度&quot;这件事直接摆到 agent 面前，剩下的一步（统一成一个角度）几乎是机械的。</li>
+<li><strong>代价</strong>：这些输出是相关性，不是因果。“A 角度失败率更高&quot;不等于&quot;统一角度就能解决”，agent 仍要自己做对照实验。论文也没有报告这套诊断的假阳性率——有多少次 agent 顺着工具走错了方向，附录里没有统计。</li>
+</ul>
+<p><img src="/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_5e42fdbca27c485c49a7f922dbe89e30914a6348b14e1e47c338767263968a48.png" srcset="/img/loading.gif" lazyload alt="Figure 4：节点对齐的失败分析与五条修复指南" /></p>
+<p><em>图注：(a) Coffee 初始策略的失败解剖——失败起始节点、失败方式、以及按抓取角度分组的失败率；(b) 五条修复指南（可见性、目标一致性、精度、覆盖、路径无碰撞），每条给&quot;症状—证据—修法—复测&quot;，图中以可见性为例展开&quot;中途卡住 → 代码里有长停顿 → 去掉停顿 → 重训后卡顿是否减少&quot;。</em></p>
+<h3 id="组件4b八类数据缺陷与实测收益"><a class="markdownIt-Anchor" href="#组件4b八类数据缺陷与实测收益"></a> 组件4b：八类数据缺陷与实测收益</h3>
+<p>这三条性质落到具体数据上会长成八种样子，Figure 7 一张图把它们排开了，每一种都带 before/after 的实测数字，这也是全文信息最密的一处：</p>
+<p><img src="/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_324136f32dae8a4dc16e3e7a33171313d3ee2a6f1cbb5e8b6645739d009f6c85.png" srcset="/img/loading.gif" lazyload alt="Figure 7：agent 找到并修掉的八类数据缺陷" /></p>
+<p><em>图注：按可观测性（①停顿 ②歧义线索 ③遮挡视角）、一致性（④双策略 ⑤大幅腕转 ⑥重试循环）、鲁棒性（⑦误差余量小 ⑧无恢复数据）分组。橙色是缺陷，绿色是 agent 的修法。</em></p>
+<ol>
+<li><strong>停顿</strong>：LIBERO-Long 上策略在 42% 的 rollout 里僵住，去掉代码里什么都不变的等待之后降到 2%；13 个实验里有 9 个最终删掉了停顿。</li>
+<li><strong>歧义线索</strong>：LIBERO 里&quot;微波炉门角度低于阈值才继续推&quot;这条判断，门在阈值上下几乎长得一样，策略看不到自己该不该推。agent 改成每次都推，条件消失。</li>
+<li><strong>遮挡视角</strong>：Insert Plate 插盘子时右腕相机看不见插孔，agent 把左腕相机停到架子旁边当侧视，同样的 1000 条示教，留出集从 89.5 到 95.0。</li>
+<li><strong>双策略</strong>：Coffee 的两个抓取角度（30%/70%）、Kitchen 的两个面包抓取朝向（55%/45%），都统一成一个。</li>
+<li><strong>大幅腕转</strong>：Square 里 63% 的示教先在原地大幅转腕再搬运，agent 把转腕并进搬运，不再原地转。</li>
+<li><strong>重试循环</strong>：Tape in Drawer 的代码要推 2–6 次才把抽屉关上，策略学会了&quot;推—退—推&quot;的循环并卡在里面；改成一次推到底。</li>
+<li><strong>误差余量小</strong>：Pick Dual Bottles 的抓取点落在夹爪尖，策略稍早松手瓶子就滑，改成夹得更深（81→90）；ALOHA 插销起始点离孔太近，改成先退远再对（78→93）。</li>
+<li><strong>无恢复数据</strong>：Three Piece Assembly 与 Square 在零件轻微错位时崩掉，示教里没有这种状态；加动作噪声后，Three Piece 从 22 到 95，Square 从 66 到 96。</li>
+</ol>
+<p>这八条合起来是本文最像&quot;领域知识&quot;的部分：它把模仿学习的三个经典失效模式（隐藏信息、多峰动作、协变量偏移）翻译成了造数据的人能直接动手改的八件事。</p>
+<h3 id="组件5精修与验收"><a class="markdownIt-Anchor" href="#组件5精修与验收"></a> 组件5：精修与验收</h3>
+<ul>
+<li><strong>是什么</strong>：改代码（每次存成新版本）、改数据配方、改训练配方，然后回到采集与训练；用同一批 100 个开发场景比较新旧策略，只保留涨点的改动；觉得可以了，提交留出集，最多 3 次（VLA 套件 5 次），只拿回一个成功率数字。</li>
+<li><strong>为什么需要</strong>：没有&quot;保留/丢弃&quot;的判据，agent 会在一堆互相冲突的改动里漂移。开发集固定、对照固定，才让每次改动可归因。</li>
+<li><strong>怎么做</strong>：Figure 5 是完整的<span class="mark-entity">MimicGen Coffee</span> 一轮：第一轮发现两个抓取角度 → 统一成一个，开发集 42% → 54%；第二轮发现&quot;执行 20 个动作才重规划&quot;太迟钝 → 改成 2 个，图上 41% → 85%；第三轮发现 pod 卡在杯沿而示教里没有纠正 → 加动作噪声，最终开发集 100/100，留出集 98.5%。</li>
+<li><strong>代价</strong>：开发集只有 100 个场景，二项噪声在 ±5 个点量级；agent 在噪声里&quot;保留涨点&quot;的改动，可能只是抽样波动。留出集最多提交 3 次，也让最终数字带一点选择性。</li>
+</ul>
+<p><img src="/img/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/img_7adfebed58e80da5a2497138cf11153a552ff9ffeb295abe520892df02bb1865.png" srcset="/img/loading.gif" lazyload alt="Figure 5：Coffee 上一轮完整的改进过程" /></p>
+<p><em>图注：三列是三次迭代（改代码 / 改执行方式 / 加恢复数据），四行是 measure → hypothesize → intervene → check。底部折线是开发集成功率：42 → 54 → 100，留出集 42.5 → 98.5。</em></p>
+<h3 id="组件之间怎么连"><a class="markdownIt-Anchor" href="#组件之间怎么连"></a> 组件之间怎么连</h3>
+<p>一个样本的完整路径：authoring agent 在开发场景上写出 GaP 程序并过 98%/97% 两道关 → 运行器用初始配方采第一批示教（只留成功 episode）并训出 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>π</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\pi_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> → 自动评估在 100 个开发场景上跑 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>π</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\pi_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，节点对齐工具把失败拆到节点与缺陷 → agent 读工具输出、看回放、写自己的对照脚本，选一个假设 → 改代码存新版本，选采集方式（清洁/加噪/扰动）与训练配方，提交 job → 训练完成后再评一次，与旧策略在同一批开发场景上比 → 涨了就留下、没涨或掉了就回退 → 重复，直到提交的留出集分数过 98%、预算耗尽或想不出改动。</p>
+<hr />
+<h2 id="4️⃣-关键公式与推导"><a class="markdownIt-Anchor" href="#4️⃣-关键公式与推导"></a> 4️⃣ 关键公式与推导</h2>
+<p>论文没有定理，也没有需要推导的公式，只有一处符号化的循环记号。为了把账算清，我用两个式子把它说明白（这是分析者的形式化，不是原文公式）。</p>
+<p>第一个是差距的定义。设代码为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">c</span></span></span></span>，策略为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span></span></span></span>，评测成功率为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi><mo stretchy="false">(</mo><mo>⋅</mo><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">S(\cdot)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="mopen">(</span><span class="mord">⋅</span><span class="mclose">)</span></span></span></span>：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">p</mi></mrow><mo stretchy="false">(</mo><mi>c</mi><mo separator="true">,</mo><mi>π</mi><mo stretchy="false">)</mo><mo>=</mo><mi>S</mi><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mo>−</mo><mi>S</mi><mo stretchy="false">(</mo><mi>π</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{Gap}(c,\pi)=S(c)-S(\pi)
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">G</span><span class="mord mathrm">a</span><span class="mord mathrm">p</span></span><span class="mopen">(</span><span class="mord mathdefault">c</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="mopen">(</span><span class="mord mathdefault">c</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mclose">)</span></span></span></span></span></p>
+<p>原文把它口语化为&quot;特权代码的成功减去在其数据上训出的策略的成功&quot;。这个定义看着无害，但它埋了一个问题：<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">S(c)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="mopen">(</span><span class="mord mathdefault">c</span><span class="mclose">)</span></span></span></span> 是在 500 个留出场景上算的，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi><mo stretchy="false">(</mo><mi>π</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">S(\pi)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mclose">)</span></span></span></span> 是在 200 个留出场景上算的，两者场景集不同（§A.1 与 §4.1）。样本量差 2.5 倍，二项标准误在 98% 附近约为 1 个点对 0.6 个点，对 1–2 个点的差距不构成威胁，但严格比较时应当同集。</p>
+<p>第二个是循环：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mo stretchy="false">[</mo><mi>c</mi><mo separator="true">,</mo><mi>d</mi><mo separator="true">,</mo><mi>π</mi><msub><mo stretchy="false">]</mo><mi>i</mi></msub><mtext>  </mtext><mo>→</mo><mtext>  </mtext><mo stretchy="false">[</mo><mi>c</mi><mo separator="true">,</mo><mi>d</mi><mo separator="true">,</mo><mi>π</mi><msub><mo stretchy="false">]</mo><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>π</mi><mi>i</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo fence="false">(</mo><mi>D</mi><mo stretchy="false">(</mo><msub><mi>c</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo fence="false">)</mo></mrow><annotation encoding="application/x-tex">[c,d,\pi]_i \;\rightarrow\; [c,d,\pi]_{i+1},\qquad \pi_i=\mathrm{Train}\big(D(c_i)\big)
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord mathdefault">c</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault">d</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mclose"><span class="mclose">]</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord mathdefault">c</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault">d</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mclose"><span class="mclose">]</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.311664em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">i</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.208331em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace" style="margin-right:2em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1.20001em;vertical-align:-0.35001em;"></span><span class="mord"><span class="mord mathrm">T</span><span class="mord mathrm">r</span><span class="mord mathrm">a</span><span class="mord mathrm">i</span><span class="mord mathrm">n</span></span><span class="mord"><span class="delimsizing size1">(</span></span><span class="mord mathdefault" style="margin-right:0.02778em;">D</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">)</span></span></span></span></span></span></p>
+<p>读法是：第 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.65952em;vertical-align:0em;"></span><span class="mord mathdefault">i</span></span></span></span> 轮的代码 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>c</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">c_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 决定数据 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>D</mi><mo stretchy="false">(</mo><msub><mi>c</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">D(c_i)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">D</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，数据决定策略 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>π</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\pi_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；agent 的动作是在 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">c</span></span></span></span>、<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault">d</span></span></span></span>（采集与混比）、训练配方三者上做一次编辑，把状态推到下一轮。整个改进运行是一个在预算约束下的离散搜索：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><munder><mo><mi>max</mi><mo>⁡</mo></mo><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi><mo separator="true">,</mo><mi>θ</mi></mrow></munder><mtext>  </mtext><mi>S</mi><mo fence="false">(</mo><mi>π</mi><mo stretchy="false">(</mo><mi>c</mi><mo separator="true">,</mo><mi>d</mi><mo separator="true">,</mo><mi>θ</mi><mo stretchy="false">)</mo><mo fence="false">)</mo><mspace width="1em"/><mtext>s.t.</mtext><mspace width="1em"/><mtext>demos</mtext><mo>≤</mo><mn>1</mn><msup><mn>0</mn><mn>4</mn></msup><mo separator="true">,</mo><mtext>  </mtext><mtext>trainings</mtext><mo>≤</mo><mn>40</mn><mo separator="true">,</mo><mtext>  </mtext><mtext>submissions</mtext><mo>≤</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\max_{c,d,\theta}\; S\big(\pi(c,d,\theta)\big)\quad \text{s.t.}\quad \text{demos}\le 10^4,\;\text{trainings}\le 40,\;\text{submissions}\le 3
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.738216em;vertical-align:-0.8882159999999999em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.43055999999999994em;"><span style="top:-2.0478920000000005em;margin-left:0em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">c</span><span class="mpunct mtight">,</span><span class="mord mathdefault mtight">d</span><span class="mpunct mtight">,</span><span class="mord mathdefault mtight" style="margin-right:0.02778em;">θ</span></span></span></span><span style="top:-2.7em;"><span class="pstrut" style="height:2.7em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8882159999999999em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="mord"><span class="delimsizing size1">(</span></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mopen">(</span><span class="mord mathdefault">c</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault">d</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">θ</span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">)</span></span><span class="mspace" style="margin-right:1em;"></span><span class="mord text"><span class="mord">s.t.</span></span><span class="mspace" style="margin-right:1em;"></span><span class="mord text"><span class="mord">demos</span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1.0585479999999998em;vertical-align:-0.19444em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641079999999999em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mord text"><span class="mord">trainings</span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.8888799999999999em;vertical-align:-0.19444em;"></span><span class="mord">4</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mord text"><span class="mord">submissions</span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">3</span></span></span></span></span></p>
+<blockquote>
+<p>人话：agent 能花的只有一万条示教、四十次训练和三次查分机会，它要在这个笼子里把成功率顶到 98%。</p>
+</blockquote>
+<p>这个形式化顺带说明了方法的一个性质：<span class="mark-strong">搜索空间是&quot;人写的代码 + 采集参数&quot;，不是网络权重</span>，所以每一轮改动都能用一句自然语言说清，也都能被人复核。这是它比 RL 式自动调参更可审计的地方。</p>
+<hr />
+<h2 id="5️⃣-实验部分怎么读"><a class="markdownIt-Anchor" href="#5️⃣-实验部分怎么读"></a> 5️⃣ 实验部分怎么读</h2>
+<h3 id="实验设置"><a class="markdownIt-Anchor" href="#实验设置"></a> 实验设置</h3>
+<p>13 个实验、25 个任务、9 个 benchmark（robomimic、MimicGen、ALOHA、RoboTwin 2.0、SimScale、VABAR、RoboSimStudio、ManiSkill3、LIBERO）。策略覆盖四代：状态输入的 BC-RNN / BC-Transformer、图像输入的 Diffusion Policy 与 ACT、以及 VLA 级别的 SmolVLA 与 π0.5。单任务每个 200 个留出场景，多任务套件每个任务 50 个。评测协议是每个实验三列对照：benchmark 自带示教 + 官方配方、初始代码数据、最终代码数据；前两列给出参照，第三列是 agent 交出的答案。</p>
+<p>预算是硬的：单任务每次运行 10,000 条示教、40 次&quot;官方长度&quot;的训练、单次训练最长 5 倍官方长度、3 次留出集提交、10 小时 agent 工时；多任务套件放宽到 20,000 条、400 万训练步、8 倍长度、5 次提交。初始代码必须在 200 个开发场景上 ≥98%、500 个留出场景上 ≥97% 才被接受。论文声明报告的策略就是 agent 提交的那一个，没有事后重训或挑选。</p>
+<h3 id="核心结果"><a class="markdownIt-Anchor" href="#核心结果"></a> 核心结果</h3>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>benchmark 数据 + 官方配方</th>
+<th>初始代码数据</th>
+<th>最终代码数据</th>
+<th>特权代码（教师）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11 个单任务平均成功率</td>
+<td>34.5</td>
+<td>31.4</td>
+<td><strong>98.0</strong></td>
+<td>99.1</td>
+</tr>
+<tr>
+<td>相对 benchmark 的提升</td>
+<td>—</td>
+<td>−3.2</td>
+<td><strong>+63.5</strong></td>
+<td>+64.6</td>
+</tr>
+<tr>
+<td>15 个多任务（按任务加权）</td>
+<td>63.5</td>
+<td>58.1</td>
+<td><strong>94.7</strong></td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>单任务逐项（节选，完整见 Table 2）：</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>实验</th>
+<th>策略</th>
+<th>benchmark</th>
+<th>初始代码</th>
+<th>最终代码</th>
+<th>Δ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>robomimic Square</td>
+<td>BC-RNN</td>
+<td>69.0</td>
+<td>0.0</td>
+<td><strong>100.0</strong></td>
+<td>+31.0</td>
+</tr>
+<tr>
+<td>MimicGen Three Piece Assembly</td>
+<td>BC-Transformer</td>
+<td>11.5</td>
+<td>15.5</td>
+<td><strong>97.0</strong></td>
+<td>+85.5</td>
+</tr>
+<tr>
+<td>RoboTwin Pick Dual Bottles</td>
+<td>Diffusion Policy</td>
+<td>41.5</td>
+<td>85.5</td>
+<td><strong>100.0</strong></td>
+<td>+58.5</td>
+</tr>
+<tr>
+<td>ALOHA Insertion</td>
+<td>ACT</td>
+<td>22.5</td>
+<td>37.0</td>
+<td><strong>99.5</strong></td>
+<td>+77.0</td>
+</tr>
+<tr>
+<td>VABAR Scissor Hanging</td>
+<td>ACT</td>
+<td>13.5</td>
+<td>8.5</td>
+<td><strong>97.0</strong></td>
+<td>+83.5</td>
+</tr>
+</tbody>
+</table></div>
+<p>多任务与真机：</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>设置</th>
+<th>教师</th>
+<th>benchmark</th>
+<th>初始代码</th>
+<th>最终代码</th>
+<th>真机</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LIBERO-Long 10 任务（SmolVLA）</td>
+<td>99.6</td>
+<td>71.4</td>
+<td>33.4</td>
+<td><strong>93.6</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>RoboTwin 2.0 5 任务（π0.5）</td>
+<td>99.5</td>
+<td>47.6</td>
+<td>82.8</td>
+<td><strong>96.8</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Insert Plate（仿真孪生 / 真机 20 次）</td>
+<td>99.4</td>
+<td>无</td>
+<td>16.0</td>
+<td><strong>95.0</strong></td>
+<td>100.0（20/20）</td>
+</tr>
+<tr>
+<td>Tape in Drawer（仿真孪生 / 真机 20 次）</td>
+<td>98.2</td>
+<td>无</td>
+<td>6.5</td>
+<td><strong>97.5</strong></td>
+<td>95.0（19/20）</td>
+</tr>
+</tbody>
+</table></div>
+<p>几个读法上的提醒，都是原文数据直接暴露的。</p>
+<p>一，&quot;34.5&quot;不是纯粹的 benchmark 均值。两个 RoboSimStudio 真机孪生没有官方示教，表注 ‡ 说这两行的 Δ 与均值改用初始代码数据。我按 Table 2 逐行核过：9 个有官方示教的单任务，benchmark 均值是 <span class="mark-number">39.7</span>；把两个孪生的 16.0 与 6.5 补进去，才是 34.5。作者在表注里写了，但摘要与正文都用 34.5 当&quot;发布数据&quot;的代表，读者容易把它当成九任务的平均。</p>
+<p>二，<span class="mark-strong">初始代码数据平均比官方示教还差 3.2 个点</span>。这是个对论文有利却容易被忽略的事实：agent 第一版代码写出来的数据（31.4）并不比 benchmark（34.5）好，赢的是后面的迭代。逐任务看更极端——Square 的初始代码数据把策略训到 <span class="mark-number">0.0%</span>，LiftPegUpright 的却直接 97.0%。同一条流水线，起点能差出一整个任务的成功与否。</p>
+<p>三，个别任务的&quot;提升&quot;其实是修补自己挖的坑。Pick Dual Bottles 的初始代码数据已经能到 85.5%，比 benchmark 的 41.5% 高得多，最终 100.0；这条 Δ=+58.5 里有一大半是&quot;agent 自己写的第一版代码已经不错&quot;，而不是&quot;从官方数据往上拉&quot;。真正从零开始的是 Square（0.0）、Put Pot（2.5）、Tape（6.5）这类，它们也恰好是最终提升最大的几条。</p>
+<p>四，真机数字样本很小。20 次试验，100% 与 95% 的 95% 置信区间分别约为 [83, 100] 与 [75, 99]（分析者按 Clopper–Pearson 估算）。作者说&quot;zero-shot 迁移成功&quot;是站得住的（确实没有真机示教、没有微调），但&quot;接近仿真&quot;这个说法在 20 次试验的精度下只能算方向性证据。</p>
+<h3 id="消融与公平性"><a class="markdownIt-Anchor" href="#消融与公平性"></a> 消融与公平性</h3>
+<p>论文没有传统的&quot;去掉某组件&quot;消融，它的替代品是 Figure 6 的改动矩阵：13 个实验 × 14 类改动，实心=进了最终配方，空心=试过没用，斜线=试过变差。保留下来的统计是：去停顿 9/13、更大的误差余量 9/13、可见决策 8/13、更一致的策略 7/13、更多示教 7/13、更长训练 6/13、更直接的运动 6/13、夹爪时序 5/13、动作噪声 5/13、状态扰动 3/13、chunk 长度 4/13、数据配比 2/13、信息量更大的相机视角 1/13、去重试循环 1/13。</p>
+<p>这组计数支持一个有限但真实的结论：<span class="mark-strong">改代码（去停顿、加余量、统一策略）比调训练更常奏效</span>，而&quot;加数据、加训练&quot;是第二梯队。负结果也很具体：Coffee 上噪声翻倍使开发集从 97 掉到 46；LIBERO-Long 上训练从 100k 加到 200k 没有增益；Square 上故意示范&quot;抓高了再重试&quot;让策略学会抓高，开发集从 98 掉到 60。</p>
+<p>但公平性上有三处没对齐，读数字时要扣掉：</p>
+<ol>
+<li><strong>算力不匹配</strong>：最终配方最多用了 10 倍示教（ALOHA Insertion）和 5 倍训练长度（Three Piece Assembly、Kitchen），chunk 也改过 4 次；官方的 benchmark 列是 1 倍示教 + 官方步数。论文没有做&quot;benchmark 数据 ×10 示教 + ×5 训练&quot;这个对照，所以 +63.5 里有多少来自&quot;数据更干净&quot;、多少来自&quot;数据更多、训练更久&quot;，无法分离。这是本文最大的归因缺口，而它恰好是论文标题所声称的东西。</li>
+<li><strong>单次运行，无方差</strong>：每个任务只跑一次改进，没有 seed、没有重复、没有置信区间。作者在 §7 自己承认&quot;重复运行的一致性需要进一步工作&quot;。98.0 与 99.1 的 1.1 点差距在这种设定下不该被当成&quot;追平教师&quot;的强证据。</li>
+<li><strong>留出集带选择性</strong>：最多 3 次提交、每次只回一个标量，agent 在开发集上调、在留出集上确认，这个流程本身是干净的；但&quot;提交三次取最好&quot;仍会在 200 场景的噪声上抬高一两个点。论文没有说明报告的是第几次提交。</li>
+</ol>
+<p>还有一处与引言的说法互相拉扯：§1 说差距&quot;常常在更长训练、更多示教下依然存在&quot;，可 §5.3 的日志说&quot;更多数据通常有用&quot;，7/13 个实验最终靠加示教涨点，ALOHA 加到 10 倍时&quot;每次增加都在涨&quot;。两句话可以同时为真（有缺陷的教师数据加十倍也没用；修好的教师数据加十倍有用），但论文没有做那个能把它俩分开的实验。</p>
+<h3 id="训练细节"><a class="markdownIt-Anchor" href="#训练细节"></a> 训练细节</h3>
+<p>策略训练完全沿用各家官方配方（Table 6：Square 是 BC-RNN 200k 步、batch 100；Three Piece Assembly 是 BC-Transformer 200k；Pick Dual Bottles 是 Diffusion Policy 600 epoch；ALOHA 是 ACT 2000 epoch；LIBERO-Long 是 SmolVLA 25k 步、batch 32；RoboTwin 是 π0.5 全量微调 40k 步、batch 64）。agent 允许调的只有：代码、示教数量与混比、训练步数、选哪个 checkpoint、每次执行多少个预测动作。</p>
+<p>资源开销（Table 9，11 个单任务合计）：88 个代码版本、173 次训练、47,358 条被计费的示教、22 次提交、13.73 小时 agent 工时、661.75 美元 API 费。单次最贵的是 Insert Plate（154.36 美元、2.57 小时、9 个代码版本）和 Tape in Drawer（124.81 美元、2.62 小时、21 个代码版本）。GPU 小时数没有报告，论文只给了训练次数与示教条数；按 5 倍长度的上限估算，单任务的 GPU 开销在几十到上百卡时量级（分析者推算，非原文数字）。复现需要的其它东西——prompt、工具接口、修复指南全文——论文说会随代码一起放出，但在 arXiv 版本里没有逐字给出。</p>
+<hr />
+<h2 id="6️⃣-学术评价"><a class="markdownIt-Anchor" href="#6️⃣-学术评价"></a> 6️⃣ 学术评价</h2>
+
+<div class="callout" data-callout="ed-quote">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">一句话判断</div>
+</div>
+<div class="callout-content"><p>这是把&quot;自动 ML 工程&quot;这套东西第一次认真落到机器人数据管线上，最有价值的部分不是 98.0 这个数字，而是它证明了<strong>失败诊断可以被工具化到 agent 能用的程度</strong>。</p>
+</div></div><p><strong>优点：</strong></p>
+<ol>
+<li><strong>三列对照的设计很干净</strong>：benchmark 数据 / 初始代码数据 / 最终代码数据，只差数据与配方，策略与训练算法冻结。这让&quot;差距在数据里&quot;这个论断有了可检验的形式，而不是一句口号。</li>
+<li><strong>Figure 2 是全文最硬的证据</strong>：同一任务四版教师、四版学生、10–69% 的分布，直接否证了&quot;教师够强学生就会强&quot;的直觉。这一张图撑起了整篇论文的动机。</li>
+<li><strong>诊断工具是可迁移的贡献</strong>：节点对齐的失败分析（每个节点首次偏离数 + 失败方式 + 抓取处状态离散度 + 缺陷共现）与五条修复指南，不依赖具体策略，换个仿真器也能用。Figure 4 的信息密度比正文任何一段都高。</li>
+<li><strong>负结果写得诚实</strong>：噪声翻倍毁掉 Coffee、更长训练在 LIBERO 上无效、故意错误示范把 Square 从 98 拉到 60——这些都在 §5.4 明确列出。对一篇主张&quot;agent 能自己变好&quot;的论文，愿意展示 agent 变坏的时刻，可信度加分。</li>
+<li><strong>成本量级说得清楚</strong>：661.75 美元、13.73 小时、47,358 条示教，这些数字让&quot;全自动&quot;不再是形容词。</li>
+</ol>
+<p><strong>局限：</strong></p>
+<ol>
+<li><strong>算力不匹配使核心归因悬空</strong>：最终配方在 7/13 个实验里用了更多示教（最多 10 倍）、6/13 里训得更久（最多 5 倍），却没有&quot;同样加量但数据不改&quot;的对照。标题说&quot;coding agents 能把策略训到特权代码的成功率&quot;，证据能支持的只是&quot;改了代码、加了量之后能到&quot;，两者不是一回事。</li>
+<li><strong>单次运行、无重复</strong>：13 个实验各一次，没有 seed、没有置信区间，作者自己把&quot;重复一致性&quot;列进未来工作。对 98.0 vs 99.1 这种 1 点差距，这个设定不足以支撑&quot;基本追平&quot;。</li>
+<li><strong>初始代码质量方差未被处理</strong>：初始代码数据从 0.0% 到 97.0%，说明 authoring 环节本身是个随机变量；而每个实验只写一版、不重复采样，等于把这个方差直接塞进了最终结果的方差里。更稳的做法是每个任务写多版、取中位数，论文没有做。</li>
+<li><strong>只在固定场景分布内评测</strong>：全部结论建立在&quot;训练与测试场景同分布&quot;上，换物体、换布局、换环境都没有测（§7 承认）。这让&quot;数据策展能代替人&quot;的适用范围比标题暗示的窄。</li>
+<li><strong>GPU 成本缺位</strong>：只报 API 费与 agent 工时，不报训练与采集的 GPU 小时，无法判断这套流程在真实团队里是否比雇一个工程师便宜。按 173 次训练、部分长达 5 倍官方长度估算，算力账不小。</li>
+</ol>
+<p><strong>分析者的待验证疑问（论文未测）：</strong></p>
+<ol>
+<li>如果把 benchmark 数据也放大到 10 倍示教、5 倍训练，差距还剩多少？我猜会从 63.5 点缩到 20–30 点，但仍有可观差距——不过这只是猜测，需要实验。这个实验是本文最该补的一个。</li>
+<li>节点对齐工具报的&quot;缺陷共现&quot;有多少是假阳性？如果 agent 顺着一个错误假设改十轮，最终仍可能靠试错撞到正确改动，这会高估&quot;诊断&quot;的贡献、低估&quot;搜索&quot;的贡献。把工具关掉、只留预算与分数，跑同样的 10 小时，是最直接的消融，论文没做。</li>
+<li>agent 在开发集上的&quot;保留涨点&quot;判据，在 100 场景的噪声下有多少次是错的？把开发集扩到 500 场景重跑同一批日志，能直接量出选择偏差。</li>
+</ol>
+<hr />
+<h2 id="7️⃣-局限与可扩展方向"><a class="markdownIt-Anchor" href="#7️⃣-局限与可扩展方向"></a> 7️⃣ 局限与可扩展方向</h2>
+
+<div class="callout" data-callout="ed-warning">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">这套方法的边界</div>
+</div>
+<div class="callout-content"><p>它解决的是&quot;教师很强、学生很弱、原因在数据&quot;这一类差距；对&quot;任务本身定义不清&quot;或&quot;场景分布会漂移&quot;的问题没有机制。10 小时预算也意味着它只能做局部的、单点的修补，做不了架构级的重写。</p>
+</div></div><ol>
+<li><strong>假设：差距主要来自数据而非策略容量</strong>：改成更弱的策略（如纯 MLP）或更强的策略（更大的 VLA），看 Δ 怎么变。若弱策略下 Δ 缩小、强策略下 Δ 也缩小，说明数据是主因；若强策略下 Δ 反而扩大，说明容量与数据的交互被本文低估了。</li>
+<li><strong>假设：agent 的诊断优于随机搜索</strong>：关掉节点对齐工具与修复指南，只保留预算、分数和代码编辑权限，跑同样的 10 小时。若成功率仍到 90% 以上，本文对&quot;诊断工具&quot;的强调就过头了；若掉到 50% 以下，工具的价值被证实。</li>
+<li><strong>假设：单次运行的结果可重复</strong>：每个任务跑 5 次，看 98.0 的方差。若标准差超过 5 个点，&quot;11 个任务均值 98.0&quot;这种聚合就会掩盖大量不稳定，部署含义完全不同。</li>
+<li><strong>假设：仿真数字孪生足以支撑 zero-shot 迁移</strong>：把真机试验从 20 次扩到 100 次，并在三种光照/桌面材质下重复。若成功率跌破 80%，“zero-shot&quot;就要改写成&quot;在受控环境下 zero-shot”。</li>
+<li><strong>假设：单 agent 能扩到更多任务</strong>：作者说超过 10 个任务可能需要多 agent。这条可以做的实验很直接：给 50 个任务、同样的总预算，看单 agent 与多 agent 的任务完成率与预算分配，验证&quot;上下文长度是瓶颈&quot;这个猜测。</li>
+</ol>
+<hr />
+<h2 id="8️⃣-最后总结"><a class="markdownIt-Anchor" href="#8️⃣-最后总结"></a> 8️⃣ 最后总结</h2>
+<p>这篇论文把一个很具体的工程痛点——特权代码写得好，学生却学不会——变成了一个 agent 能闭环解决的问题：诊断工具把失败拆到节点与数据缺陷，coding agent 据此改代码、改采集、改配方，模拟器成功率当验证器，预算账本限制它能挥霍多少。它在 13 个实验、25 个任务上给出了一致方向的结果，真机 zero-shot 迁移是最有说服力的部分。要保留的怀疑是：最终配方同时加了数据和算力，缺一个同算力的对照，所以&quot;数据质量&quot;与&quot;数据数量+训练时长&quot;的贡献还没分开；单次运行、单 seed，也让 98.0 这个数字比它看起来要软。</p>
+<hr />
+<h2 id="9️⃣-三句速记"><a class="markdownIt-Anchor" href="#9️⃣-三句速记"></a> 9️⃣ 三句速记</h2>
+
+<details class="callout" data-callout="summary" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">点开展开</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ol>
+<li>teacher–student gap 是数据属性：同一套 ACT 只换示教，成功率从 10% 到 69%；四版教师都 ≥97%，学生差出 59 个点。</li>
+<li>解法是把机器人学习工程师的活儿交给 coding agent：节点对齐诊断 + 五条修复指南 + 改代码/采集/训练的闭环，单任务 10 小时、约 60 美元 API。</li>
+<li>结果是 11 个单任务从 31.4% 到 98.0%、真机 20/20 与 19/20；但最终配方最多用了 10 倍示教与 5 倍训练，缺同算力对照，归因还没完全钉死。</li>
+</ol>
+</div></details>
+</div>
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E6%99%BA%E8%83%BD%E4%BD%93%E4%B8%8EHarness/" class="category-chain-item">智能体与Harness</a>
+  
+  
+    <span>></span>
+    
+  <a href="/categories/%E6%99%BA%E8%83%BD%E4%BD%93%E4%B8%8EHarness/Paper/" class="category-chain-item">Paper</a>
+  
+  
+
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Paper%E7%B2%BE%E8%AF%BB/" class="print-no-link">#Paper精读</a>
+      
+        <a href="/tags/Agent/" class="print-no-link">#Agent</a>
+      
+        <a href="/tags/Harness/" class="print-no-link">#Harness</a>
+      
+        <a href="/tags/%E6%9C%BA%E5%99%A8%E4%BA%BA/" class="print-no-link">#机器人</a>
+      
+        <a href="/tags/%E6%A8%A1%E4%BB%BF%E5%AD%A6%E4%B9%A0/" class="print-no-link">#模仿学习</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates</div>
+      <div>https://yyhchen.github.io/2026/12/07/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>yhchen</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月7日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/07/paper-diffusion-based-view-synthesis-revisited/" title="Paper精读｜Diffusion-Based View Synthesis Revisited">
+                        <span class="hidden-mobile">Paper精读｜Diffusion-Based View Synthesis Revisited</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+    <div id="giscus" class="giscus"></div>
+    <script type="text/javascript">
+      Fluid.utils.loadComments('#giscus', function() {
+        var options = {"repo":"yyhchen/yyhchen.github.io","repo-id":"R_kgDOOM2UlQ","category":"Announcements","category-id":"DIC_kwDOOM2Ulc4DMOTk","theme-light":"light","theme-dark":"transparent_dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN","strict":0,"loading":"lazy"};
+        var attributes = {};
+        for (let option in options) {
+          if (!option.startsWith('theme-')) {
+            var key = option.startsWith('data-') ? option : 'data-' + option;
+            attributes[key] = options[option];
+          }
+        }
+        var light = 'light';
+        var dark = 'transparent_dark';
+        window.GiscusThemeLight = light;
+        window.GiscusThemeDark = dark;
+        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
+        for (let attribute in attributes) {
+          var value = attributes[attribute];
+          if (value === undefined || value === null || value === '') {
+            delete attributes[attribute];
+          }
+        }
+        var s = document.createElement('script');
+        s.setAttribute('src', 'https://giscus.app/client.js');
+        s.setAttribute('crossorigin', 'anonymous');
+        for (let attribute in attributes) {
+          s.setAttribute(attribute, attributes[attribute]);
+        }
+        var ss = document.getElementsByTagName('script');
+        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
+        e.parentNode.insertBefore(s, e.nextSibling);
+      });
+    </script>
+    <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://yyhchen.github.io/" target="_blank" rel="nofollow noopener"><span>yhchen design</span></a> <i class="iconfont icon-code"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>based Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/blog-home.js"></script>
+<script src="/js/blog-archive.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
