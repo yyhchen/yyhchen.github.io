@@ -8,9 +8,9 @@ tags:
   - 模型架构
   - MoE
   - 高效推理
-categories: [03_模型架构与推理效率, Paper]
+categories: [模型架构与推理效率, Paper]
 banner_img: /img/scaling-looped-language-models-regularization-and-efficiency-in-depth/img_5ee166e424c1596cb55cf4885e277612127df65fad784571e5067e5599b18bfc.png
-excerpt: "在 700B 的 MoE 底座上把 self-decoder 的 22 层块整体跑两遍、两遍只绑定路由专家、注意力与路由各留一份，参数只涨 0.74%，验证损失却低于加 38% 参数的 depth upcycling；更反直觉的是它在重复数据上训练损失更高、验证损失低 11%。这篇论文把「深度」当成"
+excerpt: "在 700B MoE 底座上把 self-decoder 的 22 层块跑两遍、两遍只绑定路由专家，参数只涨 0.74%，验证损失却低于加 38% 参数的 depth upcycling；重复数据上训练损失更高、验证损失低 11%。这篇论文把「深度」当正则化手段用，不是当容量手段用。"
 math: true
 ---
 

@@ -8,9 +8,9 @@ tags:
   - 扩散模型
   - 强化学习
   - Agent
-categories: [01_智能体与Harness, Paper]
+categories: [智能体与Harness, Paper]
 banner_img: /img/sail-rl-supervising-diffusion-reinforcement-learning-with-agents-in-the-loop/img_ae0150cc0425f54b8841e6ceaf36a6773983aed8fd5782cb71932d99d367c315.png
-excerpt: "SAIL-RL 把扩散模型 RL 后训练里的“监督分布”本身变成可更新对象：一个训练期 agent 每 10 个 update 看一组同 prompt 的生成图和逐题分数，改写 Prompt Skill 与 Rubric Skill，再用新 skill 生成下一批 prompt–rubric 对；在"
+excerpt: "SAIL-RL 把扩散模型 RL 后训练的监督分布变成可更新对象：训练期 agent 每 10 个 update 看同 prompt 的生成图与逐题分数，改写 Prompt Skill 与 Rubric Skill 再生成下一批 prompt–rubric 对；FLUX.2 DiffusionNFT 上 CVTG 词准确率 41.73→59.53，八项均值 50.76→55.12，改的是练什么题、怎么判分，不是 RL 损失。"
 math: true
 ---
 
