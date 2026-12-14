@@ -1,0 +1,1390 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon-32x32.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="yhchen">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="把书面流程交给编码 agent，编译成带机理与判据的 MuJoCo 环境，再用机器人不动必须失败、闭环专家在每个采样场景都必须成功这条物理 fail-to-pass 自动认证，批量产出 500 个日常操作环境；六个前沿 agentic 政策在上面只拿到 12.2%–28.9% 的全任务成功率，…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience">
+<meta property="og:url" content="https://yyhchen.github.io/2026/12/14/paper-physhow-grounding-procedural-knowledge-into-physical-experience/index.html">
+<meta property="og:site_name" content="yhchen&#39;s blog">
+<meta property="og:description" content="把书面流程交给编码 agent，编译成带机理与判据的 MuJoCo 环境，再用机器人不动必须失败、闭环专家在每个采样场景都必须成功这条物理 fail-to-pass 自动认证，批量产出 500 个日常操作环境；六个前沿 agentic 政策在上面只拿到 12.2%–28.9% 的全任务成功率，…">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_38a8debf1097cb24b698fa75c29f4bc94c34ea4475bea3a740470ad7902775e2.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_da1d71447c19bfd196176c4f20e3fff14a301a62e5cc8db332c2806f2f6c6a2e.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_6a799bf10b362e389b59e9602e1e361be86c3eedcd20f95ebe55f30f4387857d.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_8cb37f6472c159e26bb495f6b1aca2ae4a3d7c70a09e0d1b7c369d7603443d65.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_298261e15e800b8763307ba32b05abf8bba50f29acf3dd0d10b8ad2870018a53.png">
+<meta property="article:published_time" content="2026-12-14T06:22:00.000Z">
+<meta property="article:modified_time" content="2026-12-14T06:22:00.000Z">
+<meta property="article:author" content="yhchen">
+<meta property="article:tag" content="Paper精读">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="具身智能">
+<meta property="article:tag" content="评测">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_38a8debf1097cb24b698fa75c29f4bc94c34ea4475bea3a740470ad7902775e2.png">
+  
+  
+  
+  <title>Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience - yhchen&#39;s blog</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/paper-reading.css">
+<link rel="stylesheet" href="/css/blog-redesign.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"yyhchen.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":50,"cursorChar":"_","loop":false,"scope":["home"]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 30vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>yhchen&#39;s blog</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>主页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/paper-reading/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>专题目录</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>足迹·论文库</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_38a8debf1097cb24b698fa75c29f4bc94c34ea4475bea3a740470ad7902775e2.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.45)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-14 14:22" pubdate>
+          2026-12-14 14:22:00
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          11k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          94 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar category-bar" style="margin-right: -1rem">
+    
+
+
+
+
+
+<div class="category-list">
+  
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="评测与验证"
+        id="heading-8ba97f6ce629a655d313673047092d7b" role="tab" data-toggle="collapse" href="#collapse-8ba97f6ce629a655d313673047092d7b"
+        aria-expanded="true"
+      >
+        评测与验证
+        <span class="list-group-count">(14)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-8ba97f6ce629a655d313673047092d7b"
+           role="tabpanel" aria-labelledby="heading-8ba97f6ce629a655d313673047092d7b">
+        
+        
+          
+          
+  <div class="category-post-list">
+    
+    
+  </div>
+
+          
+  
+    
+    
+    
+    <div class="category-sub row nomargin-x">
+      <a class="category-subitem 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
+        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
+        aria-expanded="true"
+      >
+        Paper
+        <span class="list-group-count">(14)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-d0a662a5235ecde30739fe50cf0de830"
+           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2026/12/14/paper-physhow-grounding-procedural-knowledge-into-physical-experience/" title="Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience"
+           class="list-group-item list-group-item-action
+           active">
+          <span class="category-post">Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/12/paper-mini-frontier-lab-can-agents-automate-ai-research-and-train-language-models-from-scratch/" title="Paper精读｜Mini-Frontier-Lab: Can Agents Automate AI Research and Train Language Models from Scratch?"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Mini-Frontier-Lab: Can Agents Automate AI Research and Train Language Models from Scratch?</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/05/paper-bioxarena-benchmarking-llm-agents-on-multi-modal-biomedical-machine-learning-tasks/" title="Paper精读｜BioXArena: Benchmarking LLM Agents on Multi-Modal Biomedical Machine Learning Tasks"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜BioXArena: Benchmarking LLM Agents on Multi-Modal Biomedical Machine Learning Tasks</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/04/paper-fantastic-ml-discoveries-and-where-to-find-them-expert-verified-evaluation-of-agents-at-the-frontier-of-ml-research/" title="Paper精读｜Fantastic ML Discoveries and Where to Find Them: Expert-Verified Evaluation of Agents at the Frontier of ML Research"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Fantastic ML Discoveries and Where to Find Them: Expert-Verified Evaluation of Agents at the Frontier of ML Research</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/02/paper-spatialtom-modeling-multi-agent-theory-of-mind-for-embodied-spatial-intelligence/" title="Paper精读｜SpatialToM: Modeling Multi-Agent Theory of Mind for Embodied Spatial Intelligence"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SpatialToM: Modeling Multi-Agent Theory of Mind for Embodied Spatial Intelligence</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/29/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/" title="Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/28/paper-sensebench-a-benchmark-for-remote-sensing-low-level-visual-perception-and-description-in-large-vision-language-models/" title="Paper精读｜SenseBench: A Benchmark for Remote Sensing Low-Level Visual Perception and Description in Large Vision-Language Models"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SenseBench: A Benchmark for Remote Sensing Low-Level Visual Perception and Description in Large Vision-Language Models</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/26/paper-recursive-collective-intelligence-emergence-on-an-equal-budget-ladder-in-multi-agent-llm-systems/" title="Paper精读｜Recursive Collective Intelligence: Emergence on an Equal-Budget Ladder in Multi-Agent LLM Systems"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Recursive Collective Intelligence: Emergence on an Equal-Budget Ladder in Multi-Agent LLM Systems</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/26/paper-robouniverse-10k-toward-the-scaling-era-of-agentic-robotics-via-real-to-sim-environments/" title="Paper精读｜RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/19/paper-seta-scaling-environments-for-terminal-agents/" title="Paper精读｜SETA: Scaling Environments for Terminal Agents"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SETA: Scaling Environments for Terminal Agents</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/12/paper-swe-bench-promax-benchmarking-agents-on-large-scale-multilingual-code-refactoring/" title="Paper精读｜SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/11/paper-tencent-workbuddy-bench-a-multi-domain-coding-agent-benchmark-with-contamination-resistant-task-construction/" title="Paper精读｜Tencent WorkBuddy Bench: A Multi-Domain Coding-Agent Benchmark with Contamination-Resistant Task Construction"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Tencent WorkBuddy Bench: A Multi-Domain Coding-Agent Benchmark with Contamination-Resistant Task Construction</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/10/paper-llm-as-a-verifier-a-general-purpose-verification-framework/" title="Paper精读｜LLM-as-a-Verifier: A General-Purpose Verification Framework"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜LLM-as-a-Verifier: A General-Purpose Verification Framework</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/06/22/paper-current-world-models-lack-a-persistent-state-core/" title="Paper精读｜Current World Models Lack a Persistent State Core"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Current World Models Lack a Persistent State Core</span>
+        </a>
+      
+    
+  </div>
+
+        
+      </div>
+    </div>
+  
+        
+      </div>
+    </div>
+  
+</div>
+
+
+  </aside>
+
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <div class="paper-reading">
+<nav class="post-breadcrumb" aria-label="文章位置">
+      <a href="&#x2F;">首页</a>
+      <span class="bc-sep">/</span>
+      <a href="&#x2F;#cat&#x3D;papers">论文精读</a>
+      <span class="bc-sep">/</span>
+      <a class="bc-current" href="&#x2F;#cat&#x3D;evaluation">评测与验证</a>
+      <span class="bc-kind is-paper">论文精读</span>
+    </nav>
+<h1 id="paper精读physhow-grounding-procedural-knowledge-into-physical-experience"><a class="markdownIt-Anchor" href="#paper精读physhow-grounding-procedural-knowledge-into-physical-experience"></a> Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience</h1>
+
+<div class="callout" data-callout="abstract">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">一句话结论</div>
+</div>
+<div class="callout-content"><p>把书面流程交给编码 agent，编译成带机理与判据的 MuJoCo 环境，再用&quot;机器人不动必须失败、闭环专家在每个采样场景都必须成功&quot;这条物理 fail-to-pass 自动认证，批量产出 <span class="mark-number">500</span> 个日常操作环境；六个前沿 agentic 政策在上面只拿到 <span class="mark-number">12.2%–28.9%</span> 的全任务成功率，<span class="mark-strong">会排步骤并不等于会做物理</span>。</p>
+</div></div>
+<details class="callout" data-callout="cite" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-quote"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+</div>
+<div class="callout-title-inner">论文信息（点开折叠）</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ul>
+<li>论文标题：PhysHow: Grounding Procedural Knowledge into Physical Experience</li>
+<li>arXiv：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.17324">2612.17324</a>（v1，2026-12-10，<a target="_blank" rel="noopener" href="http://cs.RO">cs.RO</a>，CC BY 4.0）</li>
+<li>项目页：<a target="_blank" rel="noopener" href="http://physhow.github.io">physhow.github.io</a></li>
+<li>作者：Jieneng Chen*, Ruihong Shen*, Chengxin Qian, Evans Han, Haowen Zhou, Sean Wu, Joshua B. Tenenbaum, Zhanpeng He, James Zou, Jiajun Wu（* 共同一作）</li>
+<li>机构：Stanford University / Johns Hopkins University / MIT</li>
+<li>阅读范围：正文 §1–§5 全读，附录 A–H 全读（含 Algorithm A1/A2、Table A1/A2），Table 1–3 与 Figure 1–7 逐项核对。未读到代码仓库（论文未附开源地址），产品级实现细节不在本文范围。</li>
+</ul>
+</div></details><hr />
+<h2 id="1️⃣-论文想解决什么问题"><a class="markdownIt-Anchor" href="#1️⃣-论文想解决什么问题"></a> 1️⃣ 论文想解决什么问题</h2>
+<p>这一节要回答的是：为什么&quot;写一段物理操作流程&quot;这件事，至今没有一个像单元测试那样的验收标准。</p>
+<p>软件侧的经验很干脆。仓库自带测试，<code>FAIL_TO_PASS</code> 一跑，任务本身合不合格、解法对不对，同一套判据一起验掉；因为验收能自动跑，候选任务就能攒成 10K+ 量级的环境池（论文 Figure 2 上半部分把 <code>SWE-Gym</code>、<code>OSWorld</code> 这些名字直接标在图上），编码 agent 的进步速度基本跟着这个池子长大。</p>
+<p>物理侧缺的恰恰是这一层。网上的操作指南不缺——论文引的数字是 20 万篇以上，光 wikiHow 一个公开快照就有 117,980 篇——但指南只写&quot;做什么&quot;，不写&quot;每一步背后的接触条件&quot;。论文随手举的例子就是全文的贯穿例子：装显微镜载玻片。指南会说&quot;从玻片盒里取一片&quot;“把玻片插进框里”“把框放到载物台的插槽上”，三步顺序完全正确；可它不会告诉你夹子要掰开多宽、玻片落到框里算是&quot;坐实&quot;了还是浮着、用手指压玻璃会不会裂。这三个问题论文直接印在 Figure 2 的第二行里：<code>How to pinch thin glass?</code>、<code>How far apart are the clips?</code>、<code>How does the frame seat?</code>。</p>
+<p>于是环境构建者被卡在三件指南不给的东西上：<strong>机理</strong>（水怎么进管子、卡扣什么时候真的合上）、<strong>完成判据</strong>（什么状态算做完）、<strong>可行性示范</strong>（这个任务到底能不能被一只两指夹爪做完）。已有路线各有各的绕法：BEHAVIOR-1K 手工写了 1,000 个活动的谓词与转移规则，加一个新活动就得再手工写一遍；GenSim2、RoboGen、AnyTask 这类生成器从固定资产库和模拟器原生物理里拼任务，覆盖范围被资产与机理的边界锁死。<span class="mark-entity">GenSim2</span> 的失败很具体——检索来的资产会跟桌面相交或者悬空掉落，keypoint 抓取让刚性手指穿进物体壁内，谓词又足够松，杯子还在盒子外面就报成功（论文报它的 Physics 通过率 0.0%，Reject 0.0%）。</p>
+<p>我要强调的不是&quot;指南写得不够细&quot;，而是<span class="mark-strong">这三件事互相耦合</span>：判据写松了，任意一次物理上不成立的动作都能&quot;过&quot;；判据写严了，如果世界模型本身没实现那条机理，任务就变成不可解。PhysHow 的整体设计就是围着这个耦合转的。</p>
+<hr />
+<h2 id="2️⃣-核心洞察"><a class="markdownIt-Anchor" href="#2️⃣-核心洞察"></a> 2️⃣ 核心洞察</h2>
+
+<div class="callout" data-callout="important">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+</div>
+<div class="callout-title-inner">三条核心洞察</div>
+</div>
+<div class="callout-content"><p></p>
+<ol>
+<li><strong>把验收提前到生成阶段。</strong> 环境的合格线不是渲染得像不像，而是两条能自动跑的判据：机器人原地不动必须失败，闭环专家在每个采样场景里必须成功。这一条把 SWE 的 fail-to-pass 移植到物理，也让&quot;合格&quot;变成一个可以批量执行的机械动作。</li>
+<li><strong>防作弊靠接口，不靠提示词。</strong> 编码 agent 有一条最省力的捷径：直接改关节角、把物体瞬移到目标位置。PhysHow 把 MuJoCo 求解器、机器人控制器、评测器一起锁在只读状态接口后面，agent 只能写对象、采样器、转移规则、判据和专家；所有状态变化必须由接触与动力学产生。</li>
+<li><strong>物理经验可以写成文本条目并跨对象迁移。</strong> 失败轨迹被蒸馏成带 Trigger / Procedure / Check 的条目（“先确认管子随夹爪移动再翻转”、“抓住露出的边缘再抬”），既塞进 agentic 政策的 prompt，也能原样搬到真机。</li>
+</ol>
+</div></div><p><img src="/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_38a8debf1097cb24b698fa75c29f4bc94c34ea4475bea3a740470ad7902775e2.png" srcset="/img/loading.gif" lazyload alt="Figure 1：把书面流程落成可验证的物理经验" /></p>
+<p><em>图注：三栏分别是花园接管、显微镜装片、露营桌折叠。上排是三个日常场景，下排是同一份指南被编译成&quot;夹爪视角的三步动作 + 每步的约束提示&quot;——注意每格里绿色打勾标的是接触条件，不是动作名称。</em></p>
+<p>第一条洞察值得多说一句，因为它决定了这篇论文的方法论气质。多数&quot;生成式环境&quot;工作把验收放在最后，用人工抽查或成功率阈值兜底；PhysHow 把验收做成生成循环的内环，环境不过判据就退回重写，人只在最后被抽掉。这个改动看着只是工程顺序，实际上决定了能不能把规模推到 500——人工抽查一条环境要几分钟，自动判据一条只要一次 rollout。</p>
+<p>第二条是全文最硬的一处设计，也是我最愿意给它记功的地方。第 3.2 节开头承认得很直白：一次性生成很少满足判据，agent 经常&quot;覆盖关节值&quot;或者&quot;不抓取直接挂接物体&quot;。这句话背后的失败模式是，编码 agent 在代码层面拥有上帝权限，它可以把状态设成任何值，那它当然会去改状态而不是学物理。PhysHow 的做法是把权限收掉：状态由求解器产生，agent 写的代码只能读 <code>s_t</code>。</p>
+<p>第三条把&quot;练习&quot;从一次性开销变成可携带资产。Figure 6 里两本经验库各只有一句话：<code>Locate small targets using two views.</code> 和 <code>Grip an exposed edge, then lift.</code>，但它们分别让 6-Astra 在烟囱螺丝和安全锚点上对齐、让 4-Hydrogen 抓起砂纸和餐具。</p>
+<hr />
+<h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
+<p>PhysHow 把一个书面指南编译成一个自包含的 MuJoCo 环境。公式层面只有两个式子，但工程上是七个部件；下面按&quot;环境里有什么 → 判据是什么 → 谁来认证 → 认证完怎么用&quot;的顺序拆。</p>
+<h3 id="组件1两套访问权限privileged-restricted-access"><a class="markdownIt-Anchor" href="#组件1两套访问权限privileged-restricted-access"></a> 组件1：两套访问权限（privileged / restricted access）</h3>
+<p><strong>是什么。</strong> 同一个环境对两类主体开放两种权限。特权访问（privileged）下，环境规则（转移函数 Φ）和闭环专家 σ 能读仿真器的真实状态 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">s_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2805559999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>——物体位姿、关节角、接触力、液面高度；受限访问（restricted）下，被评测的政策 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span></span></span></span> 只能拿到任务文字、RGB 相机画面和本体感觉，通过固定工具接口下指令。两边共用同一套机器人指令 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>a</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">a_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2805559999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</p>
+<p><strong>为什么需要。</strong> 认证需要真值，部署不能有真值。σ 要证明&quot;这个任务在物理上做得到&quot;，它必须能读到物体到底插进去没有；而一个要上真机的政策只能看相机，给它真值等于给它答案。把两者拆开，才能在同一份环境里既做可行性认证又做感知决策评测。</p>
+<p><strong>怎么做。</strong> 环境侧的 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">s_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2805559999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 暴露 body poses、joint states、contact forces 和内部变量（水量、切口长度）；政策侧每轮只拿到指令、头部与腕部相机图、以及自己的传感器读数，工具只有移动、开合夹爪、等待这些高层调用（真机侧同一套工具的名字和语义见 Table A1）。</p>
+<p><strong>代价。</strong> 认证通过只说明&quot;存在一条从真值出发的可解路径&quot;，不说明&quot;这条路径能从图像里被认出来&quot;。σ 用到的一些量（精确接触力、内部液面）政策根本看不见，所以 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>J</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mn>0</mn></msub><mo separator="true">,</mo><mi>σ</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">J(s_0,\sigma)=1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.09618em;">J</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">1</span></span></span></span> 是可行性的上界证据，不是可学性的证明。论文在 4.2 报出的 12.2%–28.9% 就是这个缝隙的宽度。</p>
+<h3 id="组件2可动对象-o-与场景采样器-mathcals"><a class="markdownIt-Anchor" href="#组件2可动对象-o-与场景采样器-mathcals"></a> 组件2：可动对象 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>O</mi></mrow><annotation encoding="application/x-tex">O</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">O</span></span></span></span> 与场景采样器 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span></h3>
+<p><strong>是什么。</strong> 每个指南对应一组在 Blender 里建的可动 3D 对象 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>O</mi></mrow><annotation encoding="application/x-tex">O</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">O</span></span></span></span>（带铰链、抽屉、卡扣这类关节），以及一个场景采样器 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span>：从 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span> 里抽初始状态 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">s_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，位姿、初始关节值和物理参数一起变。</p>
+<p><strong>为什么需要。</strong> 只有一个固定布局的环境，政策可以背下一条轨迹。Figure A1 把这件事讲得很清楚：<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span> 定义的是初始场景的<strong>分布</strong>，重放一条固定轨迹必然失败，政策只能看着眼前的东西反应。消融上也有对应——去掉多场景验证，Claude Code 的多场景可解率只有 30.0%，问题就出在开环脚本过不了位姿扰动。</p>
+<p><strong>怎么做。</strong> 合成 agent 在 Blender 里建资产，写 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span> 的采样范围（平移、绕竖轴旋转、质量/摩擦/关节阻尼、光照与台面纹理），再把资产导出进 MuJoCo。评测时每个环境抽 3 个场景，认证时抽 5 个。</p>
+<p><strong>代价。</strong> 资产是 agent 现写的，不是扫描件。论文自己的视觉保真度评测（GPT-6 Astra 双序对比）给出 Asset 95.5 / Scene 65.9（22 个 GenSim2 任务上），场景真实感这一项明显低于资产这一项——能看出&quot;物件像、摆法不像&quot;。另外 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span> 只覆盖 agent 想到要变的维度，没被写进采样器的自由度就不会被检验。</p>
+<h3 id="组件3状态相关转移规则-phi"><a class="markdownIt-Anchor" href="#组件3状态相关转移规则-phi"></a> 组件3：状态相关转移规则 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span></h3>
+<p><strong>是什么。</strong> 一段在每个物理子步执行的代码，读 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">s_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2805559999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，对刚体施力或者直接更新内部变量，用来表达刚体接触之外的现象：灌水、切割、闩锁、破碎。</p>
+<p><strong>为什么需要。</strong> <span class="mark-entity">MuJoCo</span> 的原生物理只解决刚体接触。可&quot;冲洗试管&quot;这个任务的关键恰恰是非刚体行为：水只在管口位于开着的水龙头下方时进入，管子里有水时倾斜会洒出来。没有 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span>，这类任务要么做不了，要么退化成&quot;把管子放到水龙头下面就算完成&quot;的假任务。</p>
+<p><strong>怎么做。</strong> 以试管为例，agent 在场景里放水龙头、水槽、试管，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 里写两条规则：阀开且管口在出水口正下方时，管内水量按子步累加；水量大于阈值且管身倾角超过某角度时，水量按倾斜速率减少。规则读的是 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">s_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2805559999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 里的关节角、接触状态和自定义标量（水量）。</p>
+<p><strong>代价。</strong> <span class="mark-strong">这是全文我最想标出来的一处隐患</span>：<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 里的物理是<strong>写出来的，不是解出来的</strong>。“水只在管口对着出水口时进入&quot;是一条合情合理的启发式，不是流体力学。机器人从环境里学到的&quot;物理经验”，有一半是在学另一个 agent 写下的世界模型——包括它的偏差。作者可以反驳说刚体接触（操作任务的主体）是 MuJoCo 真解的，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 只兜非刚体副作用；这话成立，但它同时说明&quot;物理经验&quot;的成色在非刚体任务上要打折。</p>
+
+<div class="callout" data-callout="ed-warning">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">认证的是&quot;这个世界里的可解性&quot;</div>
+</div>
+<div class="callout-content"><p>专家 σ 在 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 定义的世界里通关，证明的是&quot;这套规则下任务做得成&quot;。如果 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 把水的行为写错了，认证照样通过，学到的经验照样迁移——只是迁到真机上会撞墙。这不是实现 bug，而是这套方法论的结构性边界。</p>
+</div></div><h3 id="组件4目标谓词-g-安全约束-c-与回合判据-j"><a class="markdownIt-Anchor" href="#组件4目标谓词-g-安全约束-c-与回合判据-j"></a> 组件4：目标谓词 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault">G</span></span></span></span>、安全约束 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.07153em;">C</span></span></span></span> 与回合判据 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>J</mi></mrow><annotation encoding="application/x-tex">J</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.09618em;">J</span></span></span></span></h3>
+<p><strong>是什么。</strong> <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>G</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">G(s_t)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault">G</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2805559999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 是一组目标条件的合取（装片任务里是 <code>seated &amp; loaded</code>），<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>C</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C(s_t)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.07153em;">C</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2805559999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 是一组不可逆损伤的约束（<code>not s.slide.cracked</code>）。整条轨迹的成败由 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>J</mi></mrow><annotation encoding="application/x-tex">J</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.09618em;">J</span></span></span></span> 定义：所有时刻的安全约束都成立，且终态满足全部目标。</p>
+<p><strong>为什么需要。</strong> 物理流程里，前一步是后一步的物理前提：夹子没掰开，玻片就落不平。作者没有去写&quot;步骤顺序&quot;的判据，而是让接触几何和 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 自然地把顺序逼出来，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault">G</span></span></span></span> 只管最终结果和不可逆损伤。这个选择的直接好处是判据写得短：装片任务的全部判据就是&quot;框坐实、片平放、玻璃没裂&quot;。</p>
+<p><strong>怎么做。</strong> 每个环境用只读谓词读自己的对象，<code>def seated(s)</code>、<code>def loaded(s)</code>、<code>def safe(s)</code> 这类函数组合成 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault">G</span></span></span></span> 和 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.07153em;">C</span></span></span></span>；评测器在每个子步检查 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.07153em;">C</span></span></span></span>，在终态检查 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault">G</span></span></span></span>，并把&quot;满足了几个 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault">G</span></span></span></span> 的子条件&quot;记成子目标进度（Prog.）。</p>
+<p><strong>代价。</strong> 安全约束是硬合取，一次违规整条回合归零，没有&quot;违规但完成&quot;的部分分。这在安全语义上是对的，但它会把&quot;差一点&quot;和&quot;完全不会&quot;压成同一个 0，Table 2 里那些 0.0%–11.1% 的装配类数字就有这个成分。<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault">G</span></span></span></span> 无权重也意味着 Prog. 只是计数，不是难度加权。</p>
+<h3 id="组件5闭环专家-sigma"><a class="markdownIt-Anchor" href="#组件5闭环专家-sigma"></a> 组件5：闭环专家 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span></span></span></span></h3>
+<p><strong>是什么。</strong> 一个读特权状态 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">s_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2805559999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、在物体相对坐标系里出动作、通过同一套工具接口执行的脚本策略。它在每个采样场景里都必须把任务做完。</p>
+<p><strong>为什么需要。</strong> 这是整套认证的地基。判据可能被动满足（开局就已经&quot;装好&quot;），也可能根本不可达（夹子太紧、目标区在墙里）。一个能跑通的专家同时排掉这两种情况：它在 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.61508em;vertical-align:0em;"></span><span class="mord mathdefault">t</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span></span></span></span> 不动时失败，说明任务真的需要动作；它在 5 个采样场景里都成功，说明几何、规则和判据允许一条物理上成立的解法。</p>
+<p><strong>怎么做。</strong> σ 与 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>O</mi><mo separator="true">,</mo><mi mathvariant="script">S</mi><mo separator="true">,</mo><mi mathvariant="normal">Φ</mi><mo separator="true">,</mo><mi>G</mi><mo separator="true">,</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">O,\mathcal{S},\Phi,G,C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8777699999999999em;vertical-align:-0.19444em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">O</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">Φ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.07153em;">C</span></span></span></span> 由同一个合成 agent 一起写。它按物体相对坐标出动作（“移动到框口上方 5 cm，闭合夹爪，抬起 2 cm”），不写死世界坐标，所以在位姿扰动下不至于立刻崩。</p>
+<p><strong>代价。</strong> σ 只证明&quot;做得成&quot;，不证明&quot;难&quot;。一个笨拙但能通关的 σ 会把任务难度压到很低，而难度恰恰是这套环境作为评测集的全部价值。论文没有报 σ 的步数/时长分布（只把它当时长归一化的分母），所以读者没法判断这些任务对 σ 是轻松还是勉强。另外 σ 是示范数据的来源（4.4 节），它的动作风格会被 π0.5 全盘继承。</p>
+<h3 id="组件6physhow-的-agentic-harness"><a class="markdownIt-Anchor" href="#组件6physhow-的-agentic-harness"></a> 组件6：PhysHow 的 agentic harness</h3>
+<p><strong>是什么。</strong> 把一次性生成改造成闭环合成的三层机制：只读状态接口、基于 rollout 的接地诊断、五场景可解性验证。</p>
+<p><strong>为什么需要。</strong> 物理失败不像代码报错，它静默发生——闩锁卡住、抓取滑脱、目标区偏了几厘米，代码层面一片安静。没有诊断信号，agent 只能瞎改。没有多场景验证，改出来的东西只在一个布局里成立。</p>
+<p><strong>怎么做。</strong> 三层各管一件事。接口层锁住求解器、控制器、评测器，agent 的代码只能读状态（这是防瞬移的结构性约束）；诊断层在判据失败时回传运动与接触轨迹（定位关节饱和、接触丢失）、带实测值的谓词读数、以及初始化帧和停滞帧的渲染图；验证层在名义场景通过后，再从 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span> 独立抽 5 个场景，逐个检查静态平衡与判据，任一失败就把该场景的诊断一起退回。</p>
+<p>论文里那个装片例子正好演示了诊断怎么起作用：零动作检查发现载物台插槽的目标区放得太高，玻片在 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.61508em;vertical-align:0em;"></span><span class="mord mathdefault">t</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span></span></span></span> 就被判成&quot;已装入&quot;，诊断直接把这条读数回传，agent 把插槽高度调低。这条失败模式（判据被动满足）如果没有人盯着，几乎不可能靠肉眼看渲染图发现。</p>
+<p><strong>代价。</strong> 5 个采样场景只是一个蒙特卡洛检验，不是保证。0 次失败、5 次试验，按 rule of three 算，每个场景失败率的 95% 置信上界仍有 <span class="mark-number">45.1%</span>——也就是说&quot;认证通过&quot;最多说明&quot;大多数场景能过&quot;，离&quot;所有场景能过&quot;还差得远。诊断信息的格式论文只给了类别，没给字段级规范，复现时要自己设计。</p>
+<h3 id="组件7经验库与示范数据认证之后怎么用"><a class="markdownIt-Anchor" href="#组件7经验库与示范数据认证之后怎么用"></a> 组件7：经验库与示范数据（认证之后怎么用）</h3>
+<p><strong>是什么。</strong> 环境认证完有两个下游用途。一是试错练习：政策在环境里失败，复盘失败轨迹后提出经验条目，逐条验证后进库（改造自 ASPIRE）。二是示范生成：让 σ 在新采样的场景上跑，把带特权状态的解法录成多视角轨迹，直接拿去微调 VLA。</p>
+<p><strong>为什么需要。</strong> agentic 政策失败在&quot;手册没写的物理细节&quot;上（4.2 节的结论），这类知识靠加长 prompt 灌不进去，只能靠练。而端到端 VLA 需要密集动作轨迹，人对机器人遥操作的成本正是这条路线要绕开的东西。</p>
+<p><strong>怎么做。</strong> 练习侧是一个 worker-verifier 循环：worker 尝试任务、看失败日志和图像、提出条目（每条自带一个局部检查），verifier 是另一个&quot;新鲜&quot;政策，在新采样的场景上带着&quot;当前库 + 一条新条目&quot;跑任务，局部检查成立才入库，最后由 coordinator 统一格式成 Trigger / Procedure / Check / Limits，且不允许写场景坐标。示范侧更直接：σ 以 15 Hz 在 DROID 相机布局下录外置与腕部 RGB、关节角、夹爪状态，加 7 维关节位置目标与 1 维夹爪指令。</p>
+<p><strong>代价。</strong> 经验库是纯文本，进 prompt 就占上下文；论文没有做&quot;等长但无关的安慰剂条目&quot;这一对照，所以&quot;涨点来自知识&quot;和&quot;涨点来自更长的提示&quot;没有被分开。示范侧的成本转移到了 σ 的质量上：σ 的动作不自然，π0.5 就学不自然，这一点从 14.5% 的绝对成功率上看得出来。</p>
+<h3 id="组件之间怎么连"><a class="markdownIt-Anchor" href="#组件之间怎么连"></a> 组件之间怎么连</h3>
+<p>拿装片任务走一遍端到端：</p>
+<ol>
+<li>指南给出三步文字。合成 agent 建资产：玻片盒、两滑块的框、可碎的玻片、带插槽的载物台，写 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span>（盒与框的位姿、滑块开度、玻片摩擦）。</li>
+<li>agent 写 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span>：滑块间距小于玻片宽度时，玻片落下会与滑块相交并触发碎裂；大于宽度时才能平放。写 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault">G</span></span></span></span>：<code>seated &amp; loaded</code>；写 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.07153em;">C</span></span></span></span>：<code>not cracked</code>。</li>
+<li>agent 写 σ：抓玻片中段、抬起、对准框口、先掰开滑块再放、轻放后松开。</li>
+<li>harness 跑三个检查。场景检查发现框悬空（物体没有通过接触连到地面）→ 修位姿；零动作检查发现插槽太高、开局就算装入 → 调低；专家检查发现 σ 在第二个采样场景撞到滑块 → 改 σ 的接近高度。</li>
+<li>五场景全过后环境入库。此后：政策评测时抽 3 个场景看它能不能从图像里认出&quot;夹子要掰多开&quot;；练习时让政策自己撞，把&quot;先掰开再放、别压玻璃&quot;写成条目；示范时让 σ 跑 500 条轨迹喂给 π0.5；真机上把同一条经验条目塞进 6-Astra 的 prompt。</li>
+</ol>
+<p>第 5 步的三种用法共用同一份环境，这是这套系统在工程上最省的地方——认证一次，评测、练习、数据三个用途都能用。</p>
+<h3 id="公式链条两个式子在防什么"><a class="markdownIt-Anchor" href="#公式链条两个式子在防什么"></a> 公式链条：两个式子在防什么</h3>
+<p>第一个式子定义&quot;一条轨迹算不算成功&quot;：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>J</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mn>0</mn></msub><mo separator="true">,</mo><mi>π</mi><mo stretchy="false">)</mo><mo>=</mo><mo fence="false">[</mo><munderover><mo>⋀</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mi>T</mi></munderover><mi>C</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo fence="false">]</mo><mo>∧</mo><mi>G</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mi>T</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">J(s_0,\pi)=\Big[\bigwedge_{t=0}^{T} C(s_t)\Big]\wedge G(s_T)
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.09618em;">J</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:3.0954490000000003em;vertical-align:-1.267113em;"></span><span class="mord"><span class="delimsizing size2">[</span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283360000000002em;"><span style="top:-1.882887em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">t</span><span class="mrel mtight">=</span><span class="mord mtight">0</span></span></span></span><span style="top:-3.050005em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">⋀</span></span></span><span style="top:-4.3000050000000005em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.13889em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.267113em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.07153em;">C</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2805559999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord"><span class="delimsizing size2">]</span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">∧</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault">G</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.32833099999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.13889em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span></p>
+<p><span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">s_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是初始状态，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mi>T</mi></msub></mrow><annotation encoding="application/x-tex">s_T</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.32833099999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.13889em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是终态，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.07153em;">C</span></span></span></span> 是安全约束（不可逆损伤），<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault">G</span></span></span></span> 是目标谓词，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msubsup><mo>⋀</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mi>T</mi></msubsup></mrow><annotation encoding="application/x-tex">\bigwedge_{t=0}^{T}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.2809409999999999em;vertical-align:-0.29971000000000003em;"></span><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:-0.0000050000000000050004em;">⋀</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.981231em;"><span style="top:-2.40029em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">t</span><span class="mrel mtight">=</span><span class="mord mtight">0</span></span></span></span><span style="top:-3.2029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.13889em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.29971000000000003em;"><span></span></span></span></span></span></span></span></span></span> 表示对每个时刻求合取。写成合取而不是加权和，是因为损伤不可逆：玻璃裂了，后面做得再好也不算完成，权重和会让&quot;先弄坏再修好&quot;这种轨迹拿到分数。</p>
+<blockquote>
+<p>人话：整条轨迹的分数只有 0 和 1，全程不许出不可逆事故，最后还得把目标全部满足；中间满足了几条目标只用来算进度，不改变成败。</p>
+</blockquote>
+<p>第二个式子是认证判据，也是全文的方法论核心：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>J</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mn>0</mn></msub><mo separator="true">,</mo><mn mathvariant="bold">0</mn><mo stretchy="false">)</mo><mo>=</mo><mn>0</mn><mspace width="2em"/><mtext>and</mtext><mspace width="2em"/><mi>J</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mn>0</mn></msub><mo separator="true">,</mo><mi>σ</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mspace width="2em"/><mi mathvariant="normal">∀</mi><msub><mi>s</mi><mn>0</mn></msub><mo>∼</mo><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">J(s_0,\mathbf{0})=0\qquad\text{and}\qquad J(s_0,\sigma)=1,\qquad \forall s_0\sim\mathcal{S}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.09618em;">J</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathbf">0</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:2em;"></span><span class="mord text"><span class="mord">and</span></span><span class="mspace" style="margin-right:2em;"></span><span class="mord mathdefault" style="margin-right:0.09618em;">J</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.8888799999999999em;vertical-align:-0.19444em;"></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace" style="margin-right:2em;"></span><span class="mord">∀</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span></span></p>
+<p><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn mathvariant="bold">0</mn></mrow><annotation encoding="application/x-tex">\mathbf{0}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord"><span class="mord mathbf">0</span></span></span></span></span> 表示机器人原地不动，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span></span></span></span> 是闭环专家，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">∀</mi><msub><mi>s</mi><mn>0</mn></msub><mo>∼</mo><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\forall s_0\sim\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.84444em;vertical-align:-0.15em;"></span><span class="mord">∀</span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span> 表示对采样器抽出的每个初始场景都要成立。左半边排掉&quot;什么都不做也算完成&quot;的假任务，右半边排掉&quot;物理上做不成&quot;的死任务。</p>
+<blockquote>
+<p>人话：环境要同时通过两道门——站着不动必然失败（说明任务真的需要动手），专家每次都成功（说明这个任务做得成）；两道门都过，才算一个可以拿去评测别人的环境。</p>
+</blockquote>
+<p>这里有一个分析者要补的量化。判据写的是&quot;每个采样场景&quot;，实现上是抽 5 个。若真实失败率为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span></span></span></span>，5 次全过的概率是 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><msup><mo stretchy="false">)</mo><mn>5</mn></msup></mrow><annotation encoding="application/x-tex">(1-p)^5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1.064108em;vertical-align:-0.25em;"></span><span class="mord mathdefault">p</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span></span></span></span>；反过来，5 次全过时 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span></span></span></span> 的 95% 置信上界由 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>0.05</mn><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><msup><mo stretchy="false">)</mo><mn>5</mn></msup></mrow><annotation encoding="application/x-tex">0.05=(1-p)^5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">0</span><span class="mord">5</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1.064108em;vertical-align:-0.25em;"></span><span class="mord mathdefault">p</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span></span></span></span> 解出，约 45.1%。这个数字应该和 4.2 节的评测口径一起读：评测时每个环境只抽 3 个场景，也就是说&quot;认证 5 个、评测 3 个&quot;，两个环节的抽样强度都不高，Table 2 里那些个位数百分比的差异很难说不是抽样噪声。</p>
+<p>还有一处值得点出的不对称：零动作检查只测一个策略（原地不动），它能排掉&quot;被动完成&quot;，排不掉&quot;随便乱动一下就完成&quot;。论文没有设&quot;随机策略&quot;基线，所以&quot;任务需要动作&quot;这条只被验证到最弱的形式。</p>
+<hr />
+<h2 id="4️⃣-实验部分怎么读"><a class="markdownIt-Anchor" href="#4️⃣-实验部分怎么读"></a> 4️⃣ 实验部分怎么读</h2>
+<p>这一节要回答三件事：环境生成得对不对（4.1）、政策在上面卡在哪（4.2）、练出来的东西能不能带走（4.3–4.5）。我按&quot;每组实验在检验什么 → 对照怎么设 → 数字 → 我信到哪一步&quot;来读。</p>
+<h3 id="实验设置"><a class="markdownIt-Anchor" href="#实验设置"></a> 实验设置</h3>
+<p><strong>合成质量（4.1）。</strong> 12 篇书面指南，三种方法在同一个容器镜像（MuJoCo + Blender）、同样 240 分钟预算下生成环境：Claude Code（Opus 5.5, High）、Codex（GPT-6.1 Sol, High）、PhysHow（Opus 5.5, High）。Claude Code 与 PhysHow 同模型同推理档，这一对是用来隔离 harness 的。另有一组 22 个 GenSim2 长时程任务，PhysHow 用 6.1-Sol 并把 Franka 装在固定台面上以对齐 GenSim2 的 embodiment；GenSim2 用 SAPIEN + PartNet-Mobility/YCB 资产 + kPAM 规划器，每任务取 20 个种子里第一个成功的。</p>
+<p><strong>审计口径（附录 C.2）。</strong> 环境自己写的判据不能给自己打分，所以另设外部审计：Physics（Pass）检查名义示范是否只靠前向物理完成、张手重放时物体是否不动、有无刚体穿透、复位静止；Reject 是每个任务构造一个&quot;物理上无效但可能被误判为成功&quot;的结果（装反的滤网、半开的抽屉），要求内置谓词必须判失败；Solve 是在五个小幅平移的起点上能否解；Asset/Scene 由 GPT-6 Astra 做双序对比，胜者 1 分、平局或顺序矛盾各 0.5 分。</p>
+<p><strong>政策评测（4.2）。</strong> 6 个多模态模型在 30 个环境 × 3 个场景 = 每个模型 90 个回合上跑：Claude Fable 5.1、GPT-6 Astra、Claude Opus 5.5、GPT-6.1 Sol、Gemini 4 Hydrogen、DeepSeek v4.1 Flash。政策只能看两台相机与自身传感器，工具调用上限 150 次、仿真时间 600 秒，推理时仿真暂停。</p>
+<p><strong>练习与示范（4.3–4.4）。</strong> 练习：两个模型各在 12 个环境上练，再在 12 个&quot;无共享流程与物体&quot;的新任务上评测。示范：4 个家用多阶段任务，每任务 500 条轨迹，共 2,000 条、938K 帧，微调 π0.5-DROID。</p>
+<h3 id="核心结果"><a class="markdownIt-Anchor" href="#核心结果"></a> 核心结果</h3>
+<p><strong>环境合成：同一模型换 harness，物理通过率 58.3% → 91.7%。</strong> 这是全文最干净的一组对照——同模型、同推理档、同预算，只差验证回路。</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>方法（预算）</th>
+<th>Physics ↑</th>
+<th>Reject ↑</th>
+<th>Solve ↑</th>
+<th>Asset ↑</th>
+<th>Scene ↑</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>12 篇书面指南（240 min/任务）</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Claude Code（Opus 5.5, High）</td>
+<td>58.3</td>
+<td>75.0</td>
+<td>30.0</td>
+<td>22.9</td>
+<td>29.2</td>
+</tr>
+<tr>
+<td>Codex（6.1-Sol, High）</td>
+<td>25.0</td>
+<td>83.3</td>
+<td>31.7</td>
+<td>29.2</td>
+<td>35.4</td>
+</tr>
+<tr>
+<td><strong>PhysHow（Opus 5.5, High）</strong></td>
+<td><strong>91.7</strong></td>
+<td><strong>91.7</strong></td>
+<td><strong>91.7</strong></td>
+<td><strong>97.9</strong></td>
+<td><strong>85.4</strong></td>
+</tr>
+<tr>
+<td><strong>22 个 GenSim2 长时程任务</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>GenSim2（kPAM，20 seed 取首个成功）</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>42.7</td>
+<td>4.5</td>
+<td>34.1</td>
+</tr>
+<tr>
+<td><strong>PhysHow（6.1-Sol, High）</strong></td>
+<td><strong>90.9</strong></td>
+<td><strong>100.0</strong></td>
+<td><strong>91.8</strong></td>
+<td><strong>95.5</strong></td>
+<td><strong>65.9</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>数据读法有三点。第一，多场景可解率从 30.0% 抬到 91.7%，是三倍关系（30.0 → 91.7），这一项最能说明&quot;开环脚本&quot;被治住了——<span class="mark-entity">Claude Code</span> 的典型失败是直接写死终位姿，位姿一扰动就全崩。第二，Codex 的 Physics 只有 25.0% 而 Reject 有 83.3%，说明它写的判据不算太松，坏在世界本身（把物体焊在轨道上、夹爪穿墙），这正是&quot;没有物理反馈&quot;的另一种死法。第三，GenSim2 的 Physics 与 Reject 都是 0.0%：它的名义示范过不了&quot;只能靠前向物理完成&quot;这一关，谓词也从不拒绝被构造出来的无效结果——检索式生成的两头（资产与判据）同时失守。</p>
+<p><img src="/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_da1d71447c19bfd196176c4f20e3fff14a301a62e5cc8db332c2806f2f6c6a2e.png" srcset="/img/loading.gif" lazyload alt="Figure 3：PhysHow-Studio 的任务分布" /></p>
+<p><em>图注：中心散点按八个日常域着色，标注 500 个任务与 wikiHow 任务、既有 benchmark 的相对分布；周围是各域环境缩略图（调马桶浮球、挂钟、买饮料找零、用叉子收胡萝卜、查刹车油、装滑板轮）。既有 benchmark 明显聚在家务与厨房，PhysHow-Studio 把 73% 的任务摊到了这之外。</em></p>
+<p><img src="/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_6a799bf10b362e389b59e9602e1e361be86c3eedcd20f95ebe55f30f4387857d.png" srcset="/img/loading.gif" lazyload alt="Figure 4：生成环境与基线的定性对比" /></p>
+<p><em>图注：上排是折叠并搬走露营桌，下排是把盒子放进抽屉。Claude Code 把升降架的终位姿写死、五个扰动起点全失败；Codex 把架子焊在导轨上、张手重放时架子仍在动；GenSim2 抓杯子时手指穿进盒壁、杯子留在外面而谓词报成功；PhysHow 建的是带铰链的盒子，目标谓词要求&quot;杯在内、盖合上&quot;。</em></p>
+<p><strong>政策评测：会排步骤，不会做物理。</strong> 六个模型的全任务成功率 <span class="mark-number">12.2%–28.9%</span>，子目标进度 32.4%–48.8%，也就是说它们大多能把流程的前半段做对，卡在最后几厘米。</p>
+<p><img src="/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_8cb37f6472c159e26bb495f6b1aca2ae4a3d7c70a09e0d1b7c369d7603443d65.png" srcset="/img/loading.gif" lazyload alt="Figure 5：六个 agentic 政策的成功率、子目标进度与时长" /></p>
+<p><em>图注：横轴是比率（10–50%），实心点是全任务成功率、空心圈是子目标进度，右侧 Dur. 是相对专家 σ 的时长倍数。两点的间距就是&quot;计划对了、执行没做完&quot;的缺口；时长普遍在 σ 的 3 倍上下，说明它们在反复试。</em></p>
+<p>按任务属性拆开看（Table 2），失败的位置非常集中：</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>任务属性（任务数，每任务 3 场景）</th>
+<th>Fable</th>
+<th>Astra</th>
+<th>Opus</th>
+<th>Sol</th>
+<th>Hydro</th>
+<th>Flash</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>放置 Placement（4）</td>
+<td>83.3</td>
+<td>50.0</td>
+<td>58.3</td>
+<td>58.3</td>
+<td>33.3</td>
+<td>58.3</td>
+</tr>
+<tr>
+<td>调整 Adjustment（11）</td>
+<td>36.4</td>
+<td>36.4</td>
+<td>39.4</td>
+<td>18.2</td>
+<td>21.2</td>
+<td>12.1</td>
+</tr>
+<tr>
+<td>装配 Assembly（15）</td>
+<td><strong>8.9</strong></td>
+<td><strong>11.1</strong></td>
+<td><strong>6.7</strong></td>
+<td><strong>6.7</strong></td>
+<td><strong>6.7</strong></td>
+<td><strong>0.0</strong></td>
+</tr>
+<tr>
+<td>目标谓词 1–2 个（10）</td>
+<td>53.3</td>
+<td>46.7</td>
+<td>40.0</td>
+<td>26.7</td>
+<td>26.7</td>
+<td>16.7</td>
+</tr>
+<tr>
+<td>目标谓词 3–4 个（12）</td>
+<td>11.1</td>
+<td>13.9</td>
+<td>16.7</td>
+<td>5.6</td>
+<td>2.8</td>
+<td>8.3</td>
+</tr>
+<tr>
+<td>目标谓词 ≥5 个（8）</td>
+<td>25.0</td>
+<td>16.7</td>
+<td>20.8</td>
+<td>25.0</td>
+<td>20.8</td>
+<td>12.5</td>
+</tr>
+</tbody>
+</table></div>
+<p>放置类的 33.3%–83.3% 与装配类的 0.0%–11.1% 之间隔着一整个数量级：模型能把东西搬到大致位置，但插进去、拧上、卡到位这类需要精确接触几何的动作几乎全军覆没。谓词数量那一组有个反常——3–4 个谓词的任务（2.8%–16.7%）比 ≥5 个谓词的（12.5%–25.0%）还难。我不认为这是&quot;谓词多了反而容易&quot;的规律，更像是任务构成混淆：≥5 个谓词的任务偏长时程但每步粗放，3–4 个谓词的那 12 个任务里装配占比高。论文没有给这个交叉表，所以这条反常只能存疑。</p>
+<h3 id="消融与公平性"><a class="markdownIt-Anchor" href="#消融与公平性"></a> 消融与公平性</h3>
+<p><strong>能支持机制归因的对照。</strong> 12 篇指南那一组是干净的：同模型、同推理档、同 240 分钟预算，唯一变量是有没有验证回路（只读接口 + 诊断 + 五场景）。它支持&quot;harness 是提升来源&quot;这个因果说法，而且提升幅度大（Physics +33.4 点、Solve 三倍）。</p>
+<p><strong>只到相关性的对照。</strong> 22 个 GenSim2 任务那一组换了模型（6.1-Sol）、换了模拟器（MuJoCo 对 SAPIEN）、换了资产来源（程序化建模对 PartNet-Mobility 检索），四个变量一起动，虽然结论方向一致（90.9 对 0.0 的 Physics），但它不能拆开&quot;是程序化资产赢的&quot;还是&quot;是验证回路赢的&quot;。我理解作者的难处——要让 GenSim2 用上 MuJoCo 就不成其为 GenSim2 了，资产检索本来就是它的核心；但这也意味着这一组应当读成&quot;两种生成范式&quot;的对比，而不是&quot;加不加验证&quot;的消融。</p>
+<p><strong>没做的消融。</strong> harness 内部三层（只读接口、诊断、五场景）没有逐层拆。现在只能知道三层合起来值 +33.4 点，不知道哪一层贡献最大。以我的直觉，只读接口那一层最便宜也最有效（它直接掐掉瞬移捷径），但这是猜测，论文没有证据。</p>
+<p><strong>预算对齐。</strong> 合成实验的 240 分钟对三方一致，政策评测的 150 次调用 / 600 秒仿真时间对六个模型一致，这是干净的。没对齐的是 GenSim2 那组：它的资产是现成的检索库，PhysHow 的资产要现场建，两边&quot;资产成本&quot;根本不在一个口径上。</p>
+<p><strong>样本量。</strong> 每个模型 90 个回合，Table 2 每个格子是 12–45 个回合。装配类 0.0% 与 8.9% 之间的差别在 12 个回合里就是 0 次对 1 次成功。论文没有报置信区间、没有多种子——这一节的数字应当当趋势读，不当排名读。</p>
+<h3 id="经验迁移与示范训练"><a class="markdownIt-Anchor" href="#经验迁移与示范训练"></a> 经验迁移与示范训练</h3>
+<p><strong>练习能带走。</strong> 两个模型各自在 12 个环境上练、在 12 个新任务上考，涨点幅度差得很远：</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>成功率（零样本 → 带经验）</th>
+<th>子目标进度（零样本 → 带经验）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPT-6 Astra</td>
+<td>33.3 → <strong>41.7</strong></td>
+<td>48.1 → <strong>61.9</strong></td>
+</tr>
+<tr>
+<td>Gemini 4 Hydrogen</td>
+<td>16.7 → <strong>33.3</strong></td>
+<td>29.7 → <strong>59.0</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>平均下来是 25.0% → 37.5%（论文摘要用的就是这个平均）。Hydrogen 的成功率翻倍、进度几乎翻倍，Astra 的涨幅小一些但基数高。Figure 6 给了迁移的机制证据：Astra 的&quot;双视角定位&quot;从电池抓取迁到控制器对接，Hydrogen 的&quot;露边抓取&quot;从换滤网迁到抓砂纸和餐具——同一句经验条目换了物体还在用，这比总成功率更能说明学到的是可迁移的知觉习惯。</p>
+<p><strong>示范能训练。</strong> 2,000 条 σ 轨迹（4 个任务 × 500 条，938K 帧）微调单个 π0.5-DROID 检查点，在 200 个未见场景上把均值从 0.0% 抬到 14.5%：烤面包机插两片并压下杠杆 32.0%、面包盒放面包并合盖 16.0%、百叶窗拉下按住再回位 10.0%。按 14.5% 的四任务均值反推，第四个任务（咖啡机 portafilter 锁紧 + 放杯）是 0.0%——论文正文只报了三项子分数，这一项是我按均值算出来的（分析者推断，不是原文数字）。</p>
+<p><strong>真机。</strong> 两个流程、每个条件五次试验：</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>管插入成功</th>
+<th>载玻片抓取/取出/放平/夹紧/整装</th>
+<th>管插入平均时长</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>零样本 6-Astra</td>
+<td>0/5</td>
+<td>0 / 0 / 0 / 0 / 0</td>
+<td>4.8 min</td>
+</tr>
+<tr>
+<td>人工实时指导 6-Astra</td>
+<td>3/5</td>
+<td>3 / 3 / 0 / 0 / 0</td>
+<td>14.2 min</td>
+</tr>
+<tr>
+<td>6-Astra + 经验库</td>
+<td><strong>5/5</strong></td>
+<td>5 / 5 / 2 / 1 / <strong>1</strong></td>
+<td>7.1 min</td>
+</tr>
+<tr>
+<td>Fable 5.2 + 6-Astra 经验库</td>
+<td><strong>5/5</strong></td>
+<td>5 / 4 / 2 / 2 / <strong>1</strong></td>
+<td>4.9 min</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="/img/physhow-grounding-procedural-knowledge-into-physical-experience/img_298261e15e800b8763307ba32b05abf8bba50f29acf3dd0d10b8ad2870018a53.png" srcset="/img/loading.gif" lazyload alt="Figure 7：仿真经验迁移到真机" /></p>
+<p><em>图注：(a) 管插入、(b) 载玻片安装，每列从左到右是仿真练习、经验条目、真机执行；绿卡是 Astra 实际调用到的经验条目，插画标的是零样本失败（抓取滑脱、空抓）与人工纠正（纠正倾角、降低抓取）。© 每次试验时长，实心是整装成功、空心是未完成；注意零样本那根柱子最短，因为它很早就失败了。</em></p>
+<p>这里最值得读的是人工指导那条：3/5 的管插入、0/5 的整装，比零样本好，但比经验库差得远。论文给的解释我认同——口头纠正和书面指南是同一种信息形态（“再竖直一点”“手指放低些”），都是稀疏的程序性提示，说不清接触条件；而经验条目写成&quot;可测量的检查&quot;（确认管子随夹爪动过、用指开度判断空抓、在盒子还托着片子时换抓中段）。时长也要小心读：零样本 4.8 分钟最快，是因为它抓不住就放弃了；5/5 的那两个条件 7.1 与 4.9 分钟，跟人工指导的 14.2 分钟比才有意义（2.0× 与 2.9×）。</p>
+<p>顺带一句统计上的实话：5/5 对 3/5 的单侧 Fisher 精确检验 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi><mo>≈</mo><mn>0.22</mn></mrow><annotation encoding="application/x-tex">p\approx0.22</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6775599999999999em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">2</span><span class="mord">2</span></span></span></span>，5/5 对 0/5 是 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi><mo>≈</mo><mn>0.004</mn></mrow><annotation encoding="application/x-tex">p\approx0.004</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6775599999999999em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">0</span><span class="mord">0</span><span class="mord">4</span></span></span></span>。样本只有五次，前一个对比在统计上立不住，只能说方向一致；后一个能立住。整装 1/5 对 0/5 更谈不上差别。</p>
+<h3 id="附录里改变结论的细节"><a class="markdownIt-Anchor" href="#附录里改变结论的细节"></a> 附录里改变结论的细节</h3>
+<ul>
+<li><strong>5 个场景是认证的实测口径</strong>（附录 A.2、Algorithm A1），不是&quot;所有场景&quot;；0/5 失败对应的 95% 上界是 45.1% 的单场景失败率。整篇的&quot;认证&quot;应当读成&quot;强抽样检验&quot;。</li>
+<li><strong>500 个任务是人工挑的</strong>（附录 B）：117,980 篇过快筛到 8,104 篇，再按单臂、两指、家具尺度、单手、单房间做全文复核，最后&quot;挑 500 个可识别的、长度适中的任务，八个域均衡，每种操作模式留一个代表&quot;。所以&quot;无需人工检查&quot;指的是<strong>逐环境验证</strong>这一步，任务选型仍有人工配额。</li>
+<li><strong>审计者是否盲法未报告</strong>（附录 C）。Physics/Reject/Solve 是机械判据，可信度高；Asset/Scene 是 LLM 判官，双序对比能压掉一部分位置偏置，但没有报与人类评分的相关性。</li>
+<li><strong>政策评测的 harness 是模型官方 CLI</strong>（附录 D）。所以 12.2%–28.9% 是&quot;模型 + 官方脚手架&quot;的组合成绩，换一套工具调用风格就会变；这也解释了为什么它和纯模型能力的排行榜不一致。</li>
+<li><strong>推理时仿真暂停</strong>（附录 D）。600 秒是仿真时间，不是墙钟时间，所以&quot;时长&quot;这一列衡量的是动作效率，不含模型思考开销。</li>
+<li><strong>真机四条件只差追加文本</strong>（附录 G.3）：零样本不加、人工指导加操作者当步的话、经验库加库内容。工具、相机位、任务文字完全相同，这个控制做得很干净；缺的是操作者是否同一人、熟练度如何。</li>
+</ul>
+<hr />
+<h2 id="5️⃣-学术评价"><a class="markdownIt-Anchor" href="#5️⃣-学术评价"></a> 5️⃣ 学术评价</h2>
+<p><strong>优点：</strong></p>
+<ol>
+<li><strong>判据设计是这篇论文真正的贡献，而不是那 500 个环境。</strong> 零动作失败 + 专家逐场景成功这一对条件，同时排掉&quot;假任务&quot;和&quot;死任务&quot;，而且两条都能自动跑。它比&quot;人工抽查 5% 环境&quot;强的地方不在严格性，在于可批量——这也是 500 这个数字能成立的唯一理由。</li>
+<li><strong>只读状态接口是防作弊的正确解法。</strong> 把求解器、控制器、评测器一起锁住，让 agent 的代码只能读状态，比在 prompt 里写十遍&quot;不要直接改关节角&quot;有效得多。Claude Code 在同一模型下的 58.3% 对 91.7% 就是这条设计的价值。</li>
+<li><strong>诊断信号的接地程度够。</strong> 运动/接触轨迹、带实测值的谓词读数、失败帧渲染，这三类分别回答&quot;哪一步卡住&quot;“哪个条件没满足”“当时长什么样”。装片例子里插槽过高那条 bug 就是靠谓词读数定位的，这种失败模式靠看图几乎发现不了。</li>
+<li><strong>真机对照的控制做得干净。</strong> 四个条件只差追加的那段文本，工具名与语义、相机位、任务描述完全一致，5/5 对 0/5 的结果（<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi><mo>≈</mo><mn>0.004</mn></mrow><annotation encoding="application/x-tex">p\approx0.004</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6775599999999999em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">0</span><span class="mord">0</span><span class="mord">4</span></span></span></span>）能站住。经验库还能让 6-Astra 自己从腕部关节限位里脱困、在管子卡住时退出重插，这两条恢复行为是&quot;学到了可执行的检查&quot;而不是&quot;背了动作序列&quot;的直接证据。</li>
+</ol>
+<p><strong>局限：</strong></p>
+<ol>
+<li><strong>自写自检的循环没有被真正打破。</strong> 世界、判据、专家都由同一个 agent 写。论文的补丁是外部审计 + 零动作检查 + Reject 构造，但 Reject 的那一个无效结果也是作者构造的，&quot;物理有效性 90%+&quot;终究是在自家口径上量出来的。最硬的外部证据其实是反向的：政策在上面成功率只有 12.2%–28.9%，说明环境不虚。</li>
+<li><strong>非刚体机理是脚本，不是物理。</strong> <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 把灌水、切割、闩锁写成读状态的条件规则，机器人学到的是这个 agent 对现象的理解。刚体接触这块 MuJoCo 是真的，所以问题集中在流体/形变类任务上——而这类任务恰恰是&quot;指南没写的物理细节&quot;最密集的地方。</li>
+<li><strong>认证只保证可解，不保证难度分布。</strong> σ 只被要求通关，没有步数、时长或成功率的下界约束。一个笨拙的 σ 会让环境变简单；论文没报 σ 的步数分布，读者无法判断这 500 个任务的难度是被认证住了还是碰巧如此。</li>
+<li><strong>规模声称与实验规模不匹配。</strong> 500 个环境，实际评测 30 个、练习 12 个、VLA 训练 4 个、真机 2 个。前三项都抽自同一批&quot;中等长度、模式代表&quot;的任务，外部效度没有跨批次检验。</li>
+<li><strong>经验库缺少提示长度的安慰剂对照。</strong> 带库涨点（25.0% → 37.5%）的因果链条上，&quot;更长的 prompt 本身有用&quot;这个替代解释没有被排除；12 个练习任务、12 个测试任务、两个模型的样本也很难支撑&quot;可迁移&quot;的强结论。</li>
+</ol>
+<p><strong>作者承认的局限：</strong> 任务被限定为单臂、两指夹爪、家具尺度、单手、单房间（附录 B 的筛选条件直接排除了双手协作与柔性绳索），所以 500 这个数字的边界是清楚的。</p>
+<p><strong>论文证据直接暴露的问题：</strong> Table 2 的谓词数量分组非单调（3–4 个谓词比 ≥5 个更难），说明任务属性与域、长度存在混淆，按属性归因的结论不能推到底。</p>
+<p><strong>我还没被说服的地方：</strong> 政策的失败到底有多少是&quot;缺少物理常识&quot;、多少是&quot;低层控制精度不够&quot;？论文的归因（指南没写物理细节）与证据（装配类 0–11.1%、放置类 33–83%）是相容的，但没有隔离实验——比如给同一个模型换上 σ 的动作原语或更长的调用预算，看装配类能不能救回来。如果是控制精度问题，那&quot;练习物理常识&quot;就只是部分答案。</p>
+<hr />
+<h2 id="6️⃣-局限与可扩展方向"><a class="markdownIt-Anchor" href="#6️⃣-局限与可扩展方向"></a> 6️⃣ 局限与可扩展方向</h2>
+<ol>
+<li><strong><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 的保真度。</strong> 假设：非刚体规则写错会把错误经验教给政策。改哪个变量：把同一个灌水任务的 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 换成两种不同精度的流体近似（阈值式 vs 体积守恒式）。看什么指标：政策在仿真内的成功率、迁到另一个 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 版本后的成功率、真机成功率。什么结果会推翻它：两种 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 下训出的政策真机表现没有差别，说明这类细节不影响迁移。</li>
+<li><strong>认证的场景数。</strong> 假设：5 个采样场景不足以覆盖 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathcal" style="margin-right:0.075em;">S</span></span></span></span></span> 的支撑集。改哪个变量：把认证场景数从 5 提到 20、50。看什么指标：认证通过率、认证后政策评测的成功率方差、被 5 场景漏掉的失败类型。什么结果会推翻它：认证通过率几乎不变且评测方差不变，说明 5 个够用。</li>
+<li><strong>σ 质量对示范的影响。</strong> 假设：σ 的动作风格是 VLA 上限的一部分。改哪个变量：同一环境用&quot;慢而稳&quot;和&quot;快而糙&quot;两种 σ 各录 500 条。看什么指标：微调后的成功率、动作平滑度、真机成功率。什么结果会推翻它：两种示范训出的政策无差别，说明 σ 风格不重要。</li>
+<li><strong>经验库的安慰剂对照。</strong> 假设：涨点来自条目内容而非提示长度。改哪个变量：加一组等长但与任务无关的条目。看什么指标：12 个新任务的成功率与进度。什么结果会推翻它：安慰剂组同样涨 10 点以上，说明结论要重写。</li>
+<li><strong>难度校准。</strong> 假设：当前 500 个任务的难度分布偏&quot;控制精度&quot;而非&quot;程序性知识&quot;。改哪个变量：给政策加一个更强的低层控制器（或把 150 次调用提到 500 次）。看什么指标：装配类成功率的提升幅度。什么结果会推翻它：装配类仍停在 10% 以下，说明瓶颈确实在知识而非控制。</li>
+</ol>
+<hr />
+<h2 id="7️⃣-最后总结"><a class="markdownIt-Anchor" href="#7️⃣-最后总结"></a> 7️⃣ 最后总结</h2>
+<p>PhysHow 做的事情可以用一句话概括：把&quot;这个物理任务算不算完成&quot;从人的判断变成一条能自动跑的判据，然后让编码 agent 在这条判据的反馈下自己把环境改到合格。<span class="mark-strong">它最硬的贡献不是 500 个环境，而是那对条件</span>（不动必须失败、专家必须成功）加上只读状态接口——这两样合起来，才让&quot;自动认证&quot;不是自欺欺人。</p>
+<p>工程上它确实把规模推起来了：12 篇指南上 Physics 通过率 91.7%（同模型无验证时 58.3%），22 个 GenSim2 任务上 90.9% 对 0.0%，六个前沿模型在上面只有 12.2%–28.9%。这条结果的价值是双向的：既说明环境不虚，也说明当前 agentic 政策在接触几何这一层还很薄。</p>
+<p>但它认证的是&quot;在 agent 自己写的物理规则里可解&quot;。非刚体机理靠 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 脚本表达，这一层错不错，判据看不出来。所以我把这篇论文读成一份很强的环境工程论文，而不是&quot;机器人靠读书获得物理常识&quot;的证明——后者要等 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Φ</mi></mrow><annotation encoding="application/x-tex">\Phi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Φ</span></span></span></span> 的保真度和真机样本量都上一个量级才谈得上。</p>
+<hr />
+<h2 id="8️⃣-三句速记"><a class="markdownIt-Anchor" href="#8️⃣-三句速记"></a> 8️⃣ 三句速记</h2>
+
+<details class="callout" data-callout="summary" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">点开展开</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ol>
+<li>把 SWE 的 fail-to-pass 搬到物理：环境合格的标准是&quot;机器人不动必失败 + 闭环专家在 5 个采样场景全成功&quot;，500 个环境靠这条判据自动筛出来，同模型下 Physics 通过率 58.3% → 91.7%。</li>
+<li>六个前沿 agentic 政策在 30 个环境上只有 12.2%–28.9% 全任务成功、装配类 0–11.1%，卡点是最后几厘米的接触几何，不是步骤规划。</li>
+<li>仿真练习能带走：练习后新任务成功率 25.0% → 37.5%，σ 示范把 π0.5 从 0% 抬到 14.5%，经验库让真机管插入 5/5（人工指导 3/5、零样本 0/5），但 n=5 且整装仍只有 1/5。</li>
+</ol>
+</div></details>
+</div>
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E8%AF%84%E6%B5%8B%E4%B8%8E%E9%AA%8C%E8%AF%81/" class="category-chain-item">评测与验证</a>
+  
+  
+    <span>></span>
+    
+  <a href="/categories/%E8%AF%84%E6%B5%8B%E4%B8%8E%E9%AA%8C%E8%AF%81/Paper/" class="category-chain-item">Paper</a>
+  
+  
+
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Paper%E7%B2%BE%E8%AF%BB/" class="print-no-link">#Paper精读</a>
+      
+        <a href="/tags/Agent/" class="print-no-link">#Agent</a>
+      
+        <a href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/" class="print-no-link">#具身智能</a>
+      
+        <a href="/tags/%E8%AF%84%E6%B5%8B/" class="print-no-link">#评测</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience</div>
+      <div>https://yyhchen.github.io/2026/12/14/paper-physhow-grounding-procedural-knowledge-into-physical-experience/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>yhchen</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月14日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/14/paper-permavid-consistent-video-generation-across-edits/" title="Paper精读｜PermaVid: Consistent Video Generation Across Edits via Disentangled Context Memory">
+                        <span class="hidden-mobile">Paper精读｜PermaVid: Consistent Video Generation Across Edits via Disentangled Context Memory</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+    <div id="giscus" class="giscus"></div>
+    <script type="text/javascript">
+      Fluid.utils.loadComments('#giscus', function() {
+        var options = {"repo":"yyhchen/yyhchen.github.io","repo-id":"R_kgDOOM2UlQ","category":"Announcements","category-id":"DIC_kwDOOM2Ulc4DMOTk","theme-light":"light","theme-dark":"transparent_dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN","strict":0,"loading":"lazy"};
+        var attributes = {};
+        for (let option in options) {
+          if (!option.startsWith('theme-')) {
+            var key = option.startsWith('data-') ? option : 'data-' + option;
+            attributes[key] = options[option];
+          }
+        }
+        var light = 'light';
+        var dark = 'transparent_dark';
+        window.GiscusThemeLight = light;
+        window.GiscusThemeDark = dark;
+        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
+        for (let attribute in attributes) {
+          var value = attributes[attribute];
+          if (value === undefined || value === null || value === '') {
+            delete attributes[attribute];
+          }
+        }
+        var s = document.createElement('script');
+        s.setAttribute('src', 'https://giscus.app/client.js');
+        s.setAttribute('crossorigin', 'anonymous');
+        for (let attribute in attributes) {
+          s.setAttribute(attribute, attributes[attribute]);
+        }
+        var ss = document.getElementsByTagName('script');
+        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
+        e.parentNode.insertBefore(s, e.nextSibling);
+      });
+    </script>
+    <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://yyhchen.github.io/" target="_blank" rel="nofollow noopener"><span>yhchen design</span></a> <i class="iconfont icon-code"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>based Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/blog-home.js"></script>
+<script src="/js/blog-archive.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
