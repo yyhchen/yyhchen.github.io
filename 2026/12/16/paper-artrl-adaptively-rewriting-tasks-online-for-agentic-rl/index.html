@@ -1,0 +1,1517 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon-32x32.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="yhchen">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="把「任务难度校准」从训练前的离线工序搬进 RL 循环：只要某个任务的 12 条 rollout 全通过或全失败（组内优势恒为 0），就让 coding agent 读这批轨迹，把题面、环境、参考解与验证器一起重写，用两级记忆控步长、用隔离的验证器作者防判分作弊、用异步刷新躲开训练关键路径。只用 1,235 个种子任务，Qwen3.5-9B 在 Terminal-Bench…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL">
+<meta property="og:url" content="https://yyhchen.github.io/2026/12/16/paper-artrl-adaptively-rewriting-tasks-online-for-agentic-rl/index.html">
+<meta property="og:site_name" content="yhchen&#39;s blog">
+<meta property="og:description" content="把「任务难度校准」从训练前的离线工序搬进 RL 循环：只要某个任务的 12 条 rollout 全通过或全失败（组内优势恒为 0），就让 coding agent 读这批轨迹，把题面、环境、参考解与验证器一起重写，用两级记忆控步长、用隔离的验证器作者防判分作弊、用异步刷新躲开训练关键路径。只用 1,235 个种子任务，Qwen3.5-9B 在 Terminal-Bench…">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_9883374ef7c21184f655abf87c39bc70d1fc0628db6c307536d854eb6696e746.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_c000d9e8b9635b6507288fcee46887c8c672fa970d374db0d10fc6369fda971a.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_c801eca5ab27ffd758003020c093f9c3e14afc15c4dde378986bcf62f173aeb9.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_88430361943a152c5e0f6d2b24bafbb071b65f74620b0b3d199a082af707c310.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_40e13c91911a04fb5eb873336dbc276226f487d028a45adca68f4773a11e80f1.png">
+<meta property="article:published_time" content="2026-12-16T05:55:00.000Z">
+<meta property="article:modified_time" content="2026-12-16T05:55:00.000Z">
+<meta property="article:author" content="yhchen">
+<meta property="article:tag" content="Paper精读">
+<meta property="article:tag" content="强化学习">
+<meta property="article:tag" content="Agentic RL">
+<meta property="article:tag" content="任务改写">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_9883374ef7c21184f655abf87c39bc70d1fc0628db6c307536d854eb6696e746.png">
+  
+  
+  
+  <title>Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL - yhchen&#39;s blog</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/paper-reading.css">
+<link rel="stylesheet" href="/css/blog-redesign.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"yyhchen.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":50,"cursorChar":"_","loop":false,"scope":["home"]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 30vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>yhchen&#39;s blog</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>主页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/paper-reading/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>专题目录</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>足迹·论文库</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_40e13c91911a04fb5eb873336dbc276226f487d028a45adca68f4773a11e80f1.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.45)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-16 13:55" pubdate>
+          2026-12-16 13:55:00
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          11k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          93 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar category-bar" style="margin-right: -1rem">
+    
+
+
+
+
+
+<div class="category-list">
+  
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="强化学习与后训练"
+        id="heading-29da1621cfec405f671ce94f3f329a14" role="tab" data-toggle="collapse" href="#collapse-29da1621cfec405f671ce94f3f329a14"
+        aria-expanded="true"
+      >
+        强化学习与后训练
+        <span class="list-group-count">(20)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-29da1621cfec405f671ce94f3f329a14"
+           role="tabpanel" aria-labelledby="heading-29da1621cfec405f671ce94f3f329a14">
+        
+        
+          
+          
+  <div class="category-post-list">
+    
+    
+  </div>
+
+          
+  
+    
+    
+    
+    <div class="category-sub row nomargin-x">
+      <a class="category-subitem 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
+        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
+        aria-expanded="true"
+      >
+        Paper
+        <span class="list-group-count">(20)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-d0a662a5235ecde30739fe50cf0de830"
+           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2026/12/16/paper-artrl-adaptively-rewriting-tasks-online-for-agentic-rl/" title="Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL"
+           class="list-group-item list-group-item-action
+           active">
+          <span class="category-post">Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/11/paper-training-llms-to-guide-research-by-studying-ai-research-papers/" title="Paper精读｜Training LLMs to Guide Research by Studying AI Research Papers"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Training LLMs to Guide Research by Studying AI Research Papers</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/08/paper-unifying-reasoning-and-planning-through-energy-minimization/" title="Paper精读｜Unifying Reasoning and Planning through Energy Minimization"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Unifying Reasoning and Planning through Energy Minimization</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/03/paper-sequence-level-score-centering-stabilizes-off-policy-llm-reinforcement-learning/" title="Paper精读｜Sequence-Level Score Centering Stabilizes Off-Policy LLM Reinforcement Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Sequence-Level Score Centering Stabilizes Off-Policy LLM Reinforcement Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/25/Paper%E7%B2%BE%E8%AF%BB-Verifiable-On-Policy-Distillation/" title="Paper精读｜Verifiable On-Policy Distillation"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Verifiable On-Policy Distillation</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/16/paper-flashreinforce-critic-free-single-rollout-asynchronous-rl-for-agentic-language-models/" title="Paper精读｜FlashREINFORCE: Critic-Free Single-Rollout Asynchronous RL for Agentic Language Models"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜FlashREINFORCE: Critic-Free Single-Rollout Asynchronous RL for Agentic Language Models</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/31/paper-ttpo-test-time-policy-optimization/" title="Paper精读｜TTPO: Test-Time Policy Optimization"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜TTPO: Test-Time Policy Optimization</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/10/paper-u-opsd-on-policy-self-distillation-without-any-supervision/" title="Paper精读｜U-OPSD: On-Policy Self-Distillation without Any Supervision"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜U-OPSD: On-Policy Self-Distillation without Any Supervision</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/08/paper-agentopsd-recursive-self-distillation-for-agentic-reinforcement-learning/" title="Paper精读｜AgentOPSD: Recursive Self-Distillation for Agentic Reinforcement Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜AgentOPSD: Recursive Self-Distillation for Agentic Reinforcement Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/04/paper-weak-to-strong-on-policy-distillation/" title="Paper精读｜Weak-to-Strong On-Policy Distillation"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Weak-to-Strong On-Policy Distillation</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/10/paper-single-rollout-asynchronous-optimization-for-agentic-reinforcement-learning/" title="Paper精读｜Single-Rollout Asynchronous Optimization for Agentic Reinforcement Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Single-Rollout Asynchronous Optimization for Agentic Reinforcement Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/10/paper-compactionrl-reinforcement-learning-with-context-compaction-for-long-horizon-agents/" title="Paper精读｜CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/08/paper-is-one-layer-enough-training-a-single-transformer-layer-can-match-full-parameter-rl-training/" title="Paper精读｜Is One Layer Enough? Training a Single Transformer Layer Can Match Full-Parameter RL Training"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Is One Layer Enough? Training a Single Transformer Layer Can Match Full-Parameter RL Training</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/06/13/paper-breaking-entropy-bounds-accelerating-rl-training-via-mtp-with-rejection-sampling/" title="Paper精读｜Breaking Entropy Bounds: Accelerating RL Training via MTP with Rejection Sampling"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Breaking Entropy Bounds: Accelerating RL Training via MTP with Rejection Sampling</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/26/paper-vector-policy-optimization-training-for-diversity-improves-test-time-search/" title="Paper精读｜Vector Policy Optimization: Training for Diversity Improves Test-Time Search"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Vector Policy Optimization: Training for Diversity Improves Test-Time Search</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/20/paper-self-distilled-agentic-reinforcement-learning-sdar/" title="Paper精读｜Self-Distilled Agentic Reinforcement Learning (SDAR)"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Self-Distilled Agentic Reinforcement Learning (SDAR)</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/13/paper-evolving-rl-%E7%AB%AF%E5%88%B0%E7%AB%AFrl%E4%BC%98%E5%8C%96%E6%99%BA%E8%83%BD%E4%BD%93%E8%87%AA%E6%88%91%E8%BF%9B%E5%8C%96%E8%83%BD%E5%8A%9B/" title="Paper精读｜Evolving-RL: 端到端RL优化智能体自我进化能力"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Evolving-RL: 端到端RL优化智能体自我进化能力</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/12/paper-flow-opd-on-policy-distillation-for-flow-matching-models/" title="Paper精读｜Flow-OPD: On-Policy Distillation for Flow Matching Models"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Flow-OPD: On-Policy Distillation for Flow Matching Models</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/11/paper-skill1-unified-evolution-of-skill-augmented-agents-via-reinforcement-learning/" title="Paper精读｜Skill1: Unified Evolution of Skill-Augmented Agents via Reinforcement Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Skill1: Unified Evolution of Skill-Augmented Agents via Reinforcement Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/07/paper-on-policy-distillation-uni-opd/" title="Paper精读｜On-Policy Distillation (Uni-OPD)"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜On-Policy Distillation (Uni-OPD)</span>
+        </a>
+      
+    
+  </div>
+
+        
+      </div>
+    </div>
+  
+        
+      </div>
+    </div>
+  
+</div>
+
+
+  </aside>
+
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <div class="paper-reading">
+<nav class="post-breadcrumb" aria-label="文章位置">
+      <a href="&#x2F;">首页</a>
+      <span class="bc-sep">/</span>
+      <a href="&#x2F;#cat&#x3D;papers">论文精读</a>
+      <span class="bc-sep">/</span>
+      <a class="bc-current" href="&#x2F;#cat&#x3D;reinforcement-learning">强化学习与后训练</a>
+      <span class="bc-kind is-paper">论文精读</span>
+    </nav>
+<h1 id="paper精读artrl-adaptively-rewriting-tasks-online-for-agentic-rl"><a class="markdownIt-Anchor" href="#paper精读artrl-adaptively-rewriting-tasks-online-for-agentic-rl"></a> Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL</h1>
+
+<div class="callout" data-callout="abstract">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">一句话结论</div>
+</div>
+<div class="callout-content"><p>把「任务难度校准」从训练前的离线工序搬进 RL 循环：只要某个任务的 12 条 rollout 全通过或全失败（组内优势恒为 0），就让 coding agent 读这批轨迹，把题面、环境、参考解与验证器一起重写，用两级记忆控步长、用隔离的验证器作者防判分作弊、用异步刷新躲开训练关键路径。<span class="mark-strong">只用 1,235 个种子任务，Qwen3.5-9B 在 Terminal-Bench 2.1 上从 22.2% 升到 40.2%，增益是固定任务池 RL（31.0%）的 2.0 倍</span>；35B-A3B 与 122B-A10B 分别到 <span class="mark-number">46.1%</span> 与 56.0%。</p>
+</div></div>
+<details class="callout" data-callout="cite" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-quote"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+</div>
+<div class="callout-title-inner">论文信息（点开折叠）</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ul>
+<li><strong>论文标题</strong>：ArtRL: Adaptively Rewriting Tasks Online for Agentic RL</li>
+<li><strong>arXiv</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.21970">https://arxiv.org/abs/2612.21970</a>（v1，2026-12-14，cs.LG）</li>
+<li><strong>作者</strong>：Yichuan Wang*, Zhifei Li*, Fangzhou Zhao*, Jiacheng Zhu, Shuhua Yu, Tianyu Liu, Davide Italiano, Ravi Netravali, Tri Dao, Alex Dimakis, Ion Stoica, Matei Zaharia, Joseph E. Gonzalez（* 同等贡献）</li>
+<li><strong>机构</strong>：UC Berkeley / Meta Superintelligence Labs / Princeton University</li>
+<li><strong>日期</strong>：2026-12-14</li>
+<li><strong>阅读范围</strong>：正文 §1–§8 + 附录 A–N 全读（种子清洗、奖励设计、异步 RL 设施、InBand-Eval、谱系案例、成本估算）；References 未逐条核对；论文首页的 Code 链接（<a target="_blank" rel="noopener" href="http://artrl.ai">artrl.ai</a>）本轮未核验仓库内容。</li>
+</ul>
+</div></details><hr />
+<h2 id="1️⃣-论文想解决什么问题"><a class="markdownIt-Anchor" href="#1️⃣-论文想解决什么问题"></a> 1️⃣ 论文想解决什么问题</h2>
+<p>这一节要回答：为什么长程 agent 的 RL 训到一定步数就停住，而换课程表、加数据都绕不过去。</p>
+<p>group-relative 的 RL（GRPO 及其变体）在每个任务上采 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03148em;">k</span></span></span></span> 条尝试，用组内归一化的优势更新。组里全过或全不过时优势恒为 0，这一组对参数没有任何贡献；混合组的概率 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>m</mi><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo>−</mo><msup><mi>p</mi><mi>k</mi></msup><mo>−</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><msup><mo stretchy="false">)</mo><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">m(p)=1-p^k-(1-p)^k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault">m</span><span class="mopen">(</span><span class="mord mathdefault">p</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1.043548em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.849108em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1.099108em;vertical-align:-0.25em;"></span><span class="mord mathdefault">p</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.849108em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span></span></span></span></span></span></span></span> 只在解率 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span></span></span></span> 接近 0.5 时趋于 1，两端都会掉下来。附录 E 把这个直觉写成更硬的版本：策略梯度范数的上界被 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msqrt><mrow><mi>p</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{p(1-p)}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.24em;vertical-align:-0.30499999999999994em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.935em;"><span class="svg-align" style="top:-3.2em;"><span class="pstrut" style="height:3.2em;"></span><span class="mord" style="padding-left:1em;"><span class="mord mathdefault">p</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord mathdefault">p</span><span class="mclose">)</span></span></span><span style="top:-2.8950000000000005em;"><span class="pstrut" style="height:3.2em;"></span><span class="hide-tail" style="min-width:1.02em;height:1.28em;"><svg width='400em' height='1.28em' viewBox='0 0 400000 1296' preserveAspectRatio='xMinYMin slice'><path d='M263,681c0.7,0,18,39.7,52,119c34,79.3,68.167,
+158.7,102.5,238c34.3,79.3,51.8,119.3,52.5,120c340,-704.7,510.7,-1060.3,512,-1067
+c4.7,-7.3,11,-11,19,-11H40000v40H1012.3s-271.3,567,-271.3,567c-38.7,80.7,-84,
+175,-136,283c-52,108,-89.167,185.3,-111.5,232c-22.3,46.7,-33.8,70.3,-34.5,71
+c-4.7,4.7,-12.3,7,-23,7s-12,-1,-12,-1s-109,-253,-109,-253c-72.7,-168,-109.3,
+-252,-110,-252c-10.7,8,-22,16.7,-34,26c-22,17.3,-33.3,26,-34,26s-26,-26,-26,-26
+s76,-59,76,-59s76,-60,76,-60z M1001 80H40000v40H1012z'/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.30499999999999994em;"><span></span></span></span></span></span></span></span></span> 乘住，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span></span></span></span> 贴近 0 或 1 时不是&quot;采样不够&quot;，而是这个任务本身没有梯度可传了。</p>
+<p>这不是理论担忧。9B 的 Fixed-task RL 跑到后期，零优势组占到每一步的 <span class="mark-number">38–47%</span>（图 6a 最后 50 步的均值：9B 47%，35B-A3B 42%，122B-A10B 38%）。附录 E 还量了另一件事：9B 的 Fixed 跑批里，全失败的组在一个 epoch 后重抽时只有 <span class="mark-number">19.2%</span> 会变成混合组，全通过组只有 24.4%；把一条已经没信号的题留在池子里，等于每轮白扔 12 条 rollout，而且 76–81% 的概率下次还白扔。</p>
+<p>把贯穿全文的例子摆上来：图 2 里那个 8 GB 日志的终端任务。题面要求写一个 CLI，从 8 GB 日志里数 ERROR 条数、输出 JSON，内存上限 512 MB。策略的 12 次尝试全都调了 <code>read()</code> 想把整个文件读进内存，全被 512 MB 的 cgroup 上限 OOM 杀掉。这一组全失败、优势为 0，DAPO 会把它整组丢掉；而这 12 条轨迹每一条都在说同一句话——<span class="mark-strong">卡在读整个文件上</span>。</p>
+<p>现有的修补都绕开了这一步。过滤与重排只决定&quot;什么时候看哪道题&quot;，题本身没有变：DAPO 丢零优势组，离线难度过滤把初始策略全过或全不过的题删掉（这里删掉 631/1,235 个种子），训练到后期照样饱和在 30.3%，比 Fixed-task RL 的 31.0% 还低一点。程序化生成（RLVE 在策略刷完一级之后把排序数组变长）只在一个固定生成器族里加难，替不了自由形态的终端任务。离线任务进化（RST、BenchEvolver、Environment Evolution）在训练前就把谱系建完，看不到 live policy 此刻的行为。最接近的 AutoEnvScaling 虽然在线造题，但要周期性暂停训练、用额外的 policy rollout 校准新题，而且验证器和题目出自同一个 agent 之手。ArtRL 要填的就是这个洞：<span class="mark-strong">一个不花额外 policy rollout、不暂停训练、判分还可信的在线改写回路</span>。</p>
+<hr />
+<h2 id="2️⃣-核心洞察"><a class="markdownIt-Anchor" href="#2️⃣-核心洞察"></a> 2️⃣ 核心洞察</h2>
+
+<div class="callout" data-callout="important">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+</div>
+<div class="callout-title-inner">三条核心洞察</div>
+</div>
+<div class="callout-content"><p></p>
+<ol>
+<li><strong>零优势组是零梯度，不是零信息</strong>：reward 塌成一个 bit 之后，轨迹文本仍然记着&quot;卡在哪&quot;；把改写者放到能看到轨迹的位置上，同一批 rollout 就成了一条改写指令。</li>
+<li><strong>改写有三个独立的失效模式</strong>：表面化（改长了没变难）、步长失衡（改太多或太少）、判分不公（验证器放水或过严）——各对应一处设计；而&quot;判分&quot;那一环是信息隔离问题，不是写作能力问题。</li>
+<li><strong>改写比训练慢，但任务比训练稀疏</strong>：一次改写中位 13 分钟、训练一步 7 分钟，看上去必须同步；可一个任务约一个 epoch 才被重抽一次（中位 39 步），改写可以挂在关键路径之外。</li>
+</ol>
+</div></div><p>第一条是全文的支点。作者在 §7 用了一个词——非对称上下文（asymmetric context）：任务作者看到的是策略自己的 12 条轨迹和它们在训练里的胜负记录，策略看不到这些。这跟&quot;用更强的模型蒸馏&quot;不同，agent 的 token 塑造任务但从不进梯度，策略学的还是自己的 rollout，所以避开了教师–学生之间的能力差。这条洞察对应 §5.1 的轨迹引导改写，也对应 §6.5 那个去掉轨迹和记忆的 masked 对照：同样的种子、同样的步数，终点 <span class="mark-number">32.6%</span> 对 40.2%。</p>
+<p>第二条解释了为什么方法有四个组件而不是一个。表面化的样本是&quot;给每个输出文件加个 SHA-256 校验&quot;这种把任务拉长、没变难的改法；步长失衡会让一道 0/12 的题改完还是 0/12；判分不公里最常见的是验证器要求&quot;和参考解写的一模一样&quot;——SWE-bench Verified 标注时 61.1% 的题被标注者指出测试可能拒掉合理答案。三处设计分别对应这三件事，InBand-Eval 的阶梯把量级摆出来了：<span class="mark-number">43.2% → 52.7% → 58.3% → 75.8%</span>。</p>
+<p>第三条是工程上最容易漏的。改写不是并行在 GPU 上，而是在 API 上：它跟训练的关系只是&quot;任务下次被抽到之前写完就行&quot;。图 7e 算了另一条路：每步等自己的改写，中位步时从 7 分钟涨到 33 分钟；异步之后 <span class="mark-number">416.5 s 对 Fixed 的 419.6 s</span>，99% 的改写能在任务被再次抽到之前写完。</p>
+<p><img src="/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_9883374ef7c21184f655abf87c39bc70d1fc0628db6c307536d854eb6696e746.png" srcset="/img/loading.gif" lazyload alt="Figure 2：ArtRL 的改写回路与一次 easier 修订的放大图" /></p>
+<p><em>图注：原文 Figure 2。上半是 policy 时间线上任务 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.13889em;">T</span></span></span></span> 的谱系 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>0</mn></msub><mo>→</mo><msub><mi>T</mi><mn>3</mn></msub></mrow><annotation encoding="application/x-tex">T_0 \to T_3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>（橙色框为谱系记忆，蓝框为同侪记忆），每个卡片是一版修订、每行 12 个小方块是一组尝试；下半放大 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>1</mn></msub><mo>→</mo><msub><mi>T</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">T_1\to T_2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 这一次 easier 改写：左侧任务作者改 环境/指令/参考解，右侧验证器作者看不到参考解（带斜杠的眼睛）只改验证器，底部三个卡片是这次修订必须同时满足的 substantive / on target / valid。</em></p>
+<hr />
+<h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
+<h3 id="整体流程"><a class="markdownIt-Anchor" href="#整体流程"></a> 整体流程</h3>
+<p>先交代被操作的对象。一个可执行任务写成四元组 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>x</mi><mo>=</mo><mo stretchy="false">(</mo><mi>E</mi><mo separator="true">,</mo><mi>I</mi><mo separator="true">,</mo><mi>V</mi><mo separator="true">,</mo><mi>S</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x=(E,I,V,S)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">x</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.05764em;">E</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.07847em;">I</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="mclose">)</span></span></span></span>：环境 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">E</span></span></span></span> 是容器镜像加初始工作区，指令 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">I</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.07847em;">I</span></span></span></span> 是给策略看的题面，验证器 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span> 在最后检查容器状态（策略看不到），参考解 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 是一串可重放的终端动作、用来证明题目可解。</p>
+<p>ArtRL 只往标准训练循环里加了两条钩子。observe 钩子在每组结束后检查：12 条全过或全不过，就把信号（任务的当前版本、方向、12 条轨迹）推入信号队列；serve 钩子在之后抽到这道题时，若已有新版本就原地换掉。中间是外部的 worker 池：每个 worker 取一条信号，走一遍任务作者 → 验证器作者 → 验收/修复，接受的修订写成训练集的新版本。模型架构、损失函数、优化器都不动。</p>
+<h3 id="组件-1轨迹引导的任务改写trace-guided-task-rewriting"><a class="markdownIt-Anchor" href="#组件-1轨迹引导的任务改写trace-guided-task-rewriting"></a> 组件 1：轨迹引导的任务改写（trace-guided task rewriting）</h3>
+<p><strong>是什么</strong></p>
+<p>把&quot;往哪个方向改&quot;落到&quot;具体改哪里&quot;：读那 12 条轨迹，找出它们共同的策略或共同的卡点，然后对 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">E</span></span></span></span>、<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">I</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.07847em;">I</span></span></span></span>、<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 做一处有针对性的编辑。</p>
+<p><strong>为什么需要</strong></p>
+<p>没有它，改写只能凭任务作者对题目的想象出手——加长、换输入、加一个它自己觉得难的约束，与当前策略的真实行为无关。反事实在 §6.5：masked run 的任务作者只拿到通过计数、看不到轨迹，它的改写落在带内的比例第一轮低 9 个点、第四轮以后低 16 个点（图 7c），两条曲线在 175 步之前贴在一起，之后 masked 卡住；终点 32.6% 对 40.2%。</p>
+<p><strong>怎么做</strong></p>
+<p>加难（全通过之后）：从通过的轨迹里读出它们共用的那一招，再补一条它满足不了的真实软件行为要求。图 6c 的 IPv4 头校验和任务给了三次实例。第一次，把校验和例程改成一种常见的优化写法（用 uint16_t 指针清零、const uint32_t 指针累加），strict aliasing 下 GCC 会在 -O2/-O3 把清零优化掉，策略原来的修法直接失效（8/12）。第二次，针对 12 条通过轨迹里 10 条都保留的 recompute-and-compare 检查，加了一个存储校验和为 0xFFFF 的包，并要求按 RFC 1071 的接收端检查判整头（最低 2/12）。第三次，把&quot;从 header 起点拿到的可用字节&quot;当作 header 长度传进去，逼它去读 IHL 字段（10/12）。</p>
+<p>变易（全失败之后）：在失败轨迹里找&quot;第一次走错&quot;的位置，按失败类型决定改法。题本身有缺陷（验证器拒合理结果、环境不可复现）就修题；卡在机械障碍（内存不够、工具缺失、盘满）就加脚手架——helper 文件、预搭好的 wrapper、TODO stub；缺一个关键决策就给一句高层引导，说清&quot;该检查什么&quot;，不说&quot;该怎么做&quot;。</p>
+<p>回到 8 GB 日志那个任务：改写把 CLI 和 JSON 报告的骨架都搭好，只留 <code>count_errors_streaming(path)</code> 一个 stub，指令里加一句&quot;用流式&quot;；验证器也从&quot;跑完整 CLI&quot;改成&quot;在 512 MB 下测这个函数&quot;。策略先过 6/12，再到 12/12。等它学会，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>3</mn></msub></mrow><annotation encoding="application/x-tex">T_3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 把脚手架撤掉。支持可撤回是作者判断一个好提示的标准（附录 J）：把提示撤掉之后策略还能解，说明学到的是能带走的做法。</p>
+<p><strong>代价</strong></p>
+<p>依赖改写模型本身的能力，且方向越&quot;难&quot;越难。附录 J 说得很直白：变易容易、加难难。变易是在有限的失败空间里找障碍；加难要凭空发明一个当前策略做不到的新要求，需要长链推理先把题研究透。他们试过让改写 agent 联网搜索，收益不明显；试过在训练前对每个改写做校准（多跑一轮 policy rollout 量难度再调），开销增加、收益不明确。换成更弱的改写模型（Qwen3.8-27B），变易的质量差不多，加难则常常退化成&quot;把新要求直接写在指令里&quot;或要求策略本来就会的例程，终点 35.1%（Opus 40.2%）。</p>
+<h3 id="组件-2两级任务记忆two-level-task-memory"><a class="markdownIt-Anchor" href="#组件-2两级任务记忆two-level-task-memory"></a> 组件 2：两级任务记忆（two-level task memory）</h3>
+<p><strong>是什么</strong></p>
+<p>改写时放在任务作者桌上的两份材料。谱系记忆（lineage memory）沿这道题自己的版本链往回读：之前每次改写改了什么、改前改后的通过数、触发改写的那批轨迹。同侪记忆（peer memory）从当前步的其他混合组任务里抽几条，每条带一次通过和一次失败的尝试。</p>
+<p><strong>为什么需要</strong></p>
+<p>一个全对或全错的组只告诉作者方向，不告诉它走多远。谱系记忆防两件事：重复一个已经失败过的编辑；或者在&quot;太难 → 改易 → 太易 → 改难&quot;之间来回振荡。同侪记忆把难度锚在策略当前的水平上——不是绝对难度，而是&quot;这个策略现在能做多难&quot;。两者都从本次 run 的 rollout 里现取，不预训练、不外挂，所以难度会随模型规模和训练进程自己漂：同一个 git 仓库重建任务在三个规模上分出的最终难度是 3.0K / 4.3K / 6.5K 个 solver token（图 6d）。</p>
+<p><strong>怎么做</strong></p>
+<p>输入因此是：任务 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">x</span></span></span></span>、方向、12 条轨迹、谱系记录、若干条同侪样本。论文没有给出完整 prompt，只在附录 D.2 给了种子清洗阶段那份静态审计的 prompt（图 D.2）；从 §5.2 的描述看，谱系是&quot;往回读本行&quot;，同侪是&quot;当前步的混合组任务，一成一败各一条&quot;。改写作者据此决定编辑幅度：谱系里上一次改写没打动通过率，这次就走典型的&quot;加大步长&quot;；上一次改过头（掉到 0/2），这次就往回收。消融上它值一次 1.11× 的单步增益（52.7% → 58.3%），累计 1.35×。</p>
+<p><strong>代价</strong></p>
+<p>依赖&quot;已经有混合组任务&quot;和&quot;已经有历史&quot;。训练最开始的阶段全是全错组，同侪记忆的样本来源薄；论文没有讨论这个冷启动。每次改写都要多读几轮轨迹和若干样本，上下文成本上去。另外，谱系记忆只沿一道题的版本链走，题目之间的横向关系不在里面——另一道题用过、成功了的改法，这道题看不到。</p>
+<h3 id="组件-3解耦验证decoupled-verification"><a class="markdownIt-Anchor" href="#组件-3解耦验证decoupled-verification"></a> 组件 3：解耦验证（decoupled verification）</h3>
+<p><strong>是什么</strong></p>
+<p>把&quot;写验证器&quot;从&quot;写题&quot;里拆出来，交给另一个 agent，并且这个 agent 看不到参考解。</p>
+<p><strong>为什么需要</strong></p>
+<p>验证器有两种典型毛病。松懈：漏掉题面要求的一步，跳过核心工作的尝试也能过。过严：检查题面没规定的细节（比如错误信息的具体措辞），把能解对的答案判成 0——SWE-bench Verified 的标注过程里 61.1% 的题被指出&quot;测试可能拒掉有效解&quot;。同一个 agent 既写题又写验证器时，它知道自己的 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span>，很容易把 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span> 放宽到&quot;<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 能过&quot;为止，或者让 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span> 去查只有 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 才会做的选择；它还看过那批全通过组的轨迹，可能写成&quot;拒绝那批尝试用过的写法&quot;而不是&quot;检查要求的行为&quot;。</p>
+<p><strong>怎么做</strong></p>
+<p>任务作者只写 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">E</span></span></span></span>、<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">I</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.07847em;">I</span></span></span></span>、<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span>；验证器作者只拿到 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">E</span></span></span></span>、改写后的 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">I</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.07847em;">I</span></span></span></span> 和旧验证器，永远看不到 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span>、策略的尝试、两份记忆。然后两道验收：在重建环境的干净容器里，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 必须过 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span>、不做任何事的原始工作区必须过不了 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span>。前者证明题可解，且没看过 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 的验证器接受一个正确解；后者排除&quot;空着也能过&quot;。种子清洗阶段用的标准更严一点：参考解连续三次重放都要过，且空容器不过。</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>r</mi><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mtext> in each of three consecutive replays</mtext><mspace width="2em"/><mtext>and</mtext><mspace width="2em"/><mi>r</mi><mo stretchy="false">(</mo><mi mathvariant="normal">∅</mi><mo stretchy="false">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">r(S)=1\ \text{in each of three consecutive replays}\qquad\text{and}\qquad r(\varnothing)=0
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">r</span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mspace"> </span><span class="mord text"><span class="mord">in each of three consecutive replays</span></span><span class="mspace" style="margin-right:2em;"></span><span class="mord text"><span class="mord">and</span></span><span class="mspace" style="margin-right:2em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">r</span><span class="mopen">(</span><span class="mord amsrm">∅</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span></span></span></span></span></p>
+<blockquote>
+<p>人话：参考解连续三次从头重放都要过，什么都不做的空容器必须不过——两条一起才把&quot;可解&quot;和&quot;不是白送&quot;钉死。</p>
+</blockquote>
+<p>修复循环：如果 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 过不了 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span>，或空工作区能过，两个作者轮流修自己的文件，最多两轮；每轮只看失败的那条检查输出，看不到对方的轨迹；两轮后还不过就丢掉这次修订。因为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span> 是在没看过 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 的前提下写的，一次&quot;<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 过不了&quot;的冲突往往指向题面里一条没说清的要求，修的过程就是把它写明白。</p>
+<p><strong>代价</strong></p>
+<p>多一次 agent 调用，且要能重放 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 的干净容器（论文用 Daytona 沙箱）。更要紧的是它的能力边界：这两道验收只回答&quot;正确解能不能过&quot;和&quot;空着会不会过&quot;，回答不了&quot;放不放水&quot;——宽松的 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span> 同样放 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 过，也放捷径过。作者靠离线盲审的 leaky 标签与 Impossible-LiveCodeBench 补这一层，但训练时的每一次改写没有这层检查。它换来的是 InBand 上最大的一跳：58.3% → 75.8%（单步 1.30×，累计 1.75×）。</p>
+<h3 id="组件-4异步任务刷新asynchronous-task-refresh"><a class="markdownIt-Anchor" href="#组件-4异步任务刷新asynchronous-task-refresh"></a> 组件 4：异步任务刷新（asynchronous task refresh）</h3>
+<p><strong>是什么</strong></p>
+<p>一条 out-of-band 的改写流水线：训练器只管发信号，worker 池负责改写与验证，结果以&quot;训练集的新版本&quot;发布，训练器下次抽到这道题时换版本。</p>
+<p><strong>为什么需要</strong></p>
+<p>改写中位 13 分钟、p90 28 分钟，训练一步约 7 分钟。如果同步，每步都要等，中位步时 7 分钟变 33 分钟（图 7e）。但一个任务约一个 epoch 才被重抽一次，接受后的修订中位 39 步后才第一次被抽到（约 4 小时），改写只有几分钟到半小时，完全等得起。</p>
+<p><strong>怎么做</strong></p>
+<p>三条机制。信号队列：observe 钩子把每组结束后的信号入队，worker 取。版本化训练集：接受的修订写成新版本，serve 钩子在之后抽到这道题时原地替换。信号一致性四条规则：① 只对当前版本有效，已被替换的版本上的信号标记 superseded；② 每道题同一时间只有一个改写在飞，多个信号只取最新；③ 这个版本如果已经产出混合组，信号关闭（题又有梯度了）；④ 连续两组在构建环境时失败，回滚到上一个能构建的版本——要求连续两次，是为了不因一次瞬时沙箱故障回退掉一个好修订。</p>
+<p><strong>代价</strong></p>
+<p>要多管一套状态：版本化训练集、信号账本、回滚。论文这部分的实现只有&quot;三行 plug-in&quot;（observe / serve 两个钩子）在 TorchTitan 上，模型与更新规则不动；账本用 git 记，签名、谱系和每次发布的 manifest 都能按 commit 查——这是审计用的，不是依赖。还有一个隐含代价：每道题同一时间只有一个改写，方向选错了要等下一轮才能纠。</p>
+<h3 id="组件之间怎么连"><a class="markdownIt-Anchor" href="#组件之间怎么连"></a> 组件之间怎么连</h3>
+<p>把 8 GB 日志那道题从进入训练到重新拿到梯度走一遍：</p>
+<ol>
+<li>抽到 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">T_1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，采 12 条全失败 → 优势全 0 → observe 钩子记信号（版本、方向 easier、12 条轨迹）。</li>
+<li>worker 取信号。没有别的改写在飞，信号也是最新 → 任务作者读谱系（<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">T_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 全通过 → 上一次是加难，加出了 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">T_1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>）和同侪记忆（同期混合组任务的一成一败样本）。</li>
+<li>任务作者写 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>E</mi><mo mathvariant="normal">′</mo></msup></mrow><annotation encoding="application/x-tex">E&#x27;</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.751892em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05764em;">E</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>I</mi><mo mathvariant="normal">′</mo></msup></mrow><annotation encoding="application/x-tex">I&#x27;</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.751892em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.07847em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>S</mi><mo mathvariant="normal">′</mo></msup></mrow><annotation encoding="application/x-tex">S&#x27;</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.751892em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span>：环境里把 CLI 与 JSON 骨架搭好、只留 <code>count_errors_streaming()</code> 的 stub；指令里加一句提示用流式；参考解缩到覆盖那个 stub。</li>
+<li>验证器作者只看 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>E</mi><mo mathvariant="normal">′</mo></msup></mrow><annotation encoding="application/x-tex">E&#x27;</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.751892em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05764em;">E</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>I</mi><mo mathvariant="normal">′</mo></msup></mrow><annotation encoding="application/x-tex">I&#x27;</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.751892em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.07847em;">I</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span> 与旧 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span>，写 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>V</mi><mo mathvariant="normal">′</mo></msup></mrow><annotation encoding="application/x-tex">V&#x27;</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.751892em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span>：在 512 MB 下测这个函数。</li>
+<li>验收：干净容器里 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>S</mi><mo mathvariant="normal">′</mo></msup></mrow><annotation encoding="application/x-tex">S&#x27;</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.751892em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.05764em;">S</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span> 过 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>V</mi><mo mathvariant="normal">′</mo></msup></mrow><annotation encoding="application/x-tex">V&#x27;</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.751892em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.751892em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span>，没动过的工作区不过。发布为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">T_2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+<li>训练继续用 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">T_1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的旧版本跑；约 39 步后抽到 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">T_2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，serve 钩子原地换版本 → 这一次策略已经会写完那个函数但没有流式意识，12 次过 6 次 → 混合组，梯度回来了。</li>
+<li>再两次回到 12/12 时，由 harder 信号造出 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>T</mi><mn>3</mn></msub></mrow><annotation encoding="application/x-tex">T_3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.13889em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，把脚手架撤回。</li>
+</ol>
+<h3 id="关键公式与推导"><a class="markdownIt-Anchor" href="#关键公式与推导"></a> 关键公式与推导</h3>
+<p>作者没有定义新的损失函数——训练目标和 GRPO 一样，这也是 ArtRL 容易被低估的地方：改的是任务分布，不是优化器。下面三个式子决定了改写该在什么时候发生，以及为什么一次全错就该动手。</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mover accent="true"><mi>A</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>−</mo><mi mathvariant="normal">mean</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>R</mi><mi>k</mi></msub><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">std</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>R</mi><mi>k</mi></msub><mo stretchy="false">)</mo><mo>+</mo><mi>ϵ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\hat{A}_{i}=\frac{R_{i}-\operatorname{mean}(R_{1},\dots,R_{k})}{\operatorname{std}(R_{1},\dots,R_{k})+\epsilon}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0967699999999998em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9467699999999999em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathdefault">A</span></span></span><span style="top:-3.25233em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.11110999999999999em;">^</span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">i</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:2.363em;vertical-align:-0.936em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop"><span class="mord mathrm">s</span><span class="mord mathrm">t</span><span class="mord mathrm">d</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault" style="margin-right:0.00773em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.00773em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.00773em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.00773em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord mathdefault">ϵ</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathdefault" style="margin-right:0.00773em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:-0.00773em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">i</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mop"><span class="mord mathrm">m</span><span class="mord mathrm">e</span><span class="mord mathrm">a</span><span class="mord mathrm">n</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault" style="margin-right:0.00773em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:-0.00773em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.00773em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.00773em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.936em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></p>
+<blockquote>
+<p>人话：组内奖励减均值再除以标准差；组里 12 个分数全一样时分子为 0，这一组不进梯度。</p>
+</blockquote>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mo stretchy="false">∥</mo><msub><mi mathvariant="normal">∇</mi><mi>θ</mi></msub><mi>p</mi><mo stretchy="false">∥</mo><mo>=</mo><mo fence="false">∥</mo><mi mathvariant="normal">E</mi><mo fence="false">[</mo><mo stretchy="false">(</mo><mi>R</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo><mtext> </mtext><msub><mi mathvariant="normal">∇</mi><mi>θ</mi></msub><mi>log</mi><mo>⁡</mo><msub><mi>π</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mo fence="false">]</mo><mo fence="false">∥</mo><mo>≤</mo><msqrt><mrow><mi>p</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></msqrt><mtext> </mtext><msqrt><mrow><mi mathvariant="normal">E</mi><mtext> </mtext><mo stretchy="false">∥</mo><msub><mi mathvariant="normal">∇</mi><mi>θ</mi></msub><mi>log</mi><mo>⁡</mo><msub><mi>π</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><msup><mo stretchy="false">∥</mo><mn>2</mn></msup></mrow></msqrt></mrow><annotation encoding="application/x-tex">\lVert\nabla_{\theta}p\rVert=\big\lVert\mathrm{E}\big[(R-p)\,\nabla_{\theta}\log\pi_{\theta}(\tau)\big]\big\rVert\leq\sqrt{p(1-p)}\,\sqrt{\mathrm{E}\,\lVert\nabla_{\theta}\log\pi_{\theta}(\tau)\rVert^{2}}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">∥</span><span class="mord"><span class="mord">∇</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.02778em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathdefault">p</span><span class="mclose">∥</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1.212em;vertical-align:-0.35001em;"></span><span class="mord"><span class="delimsizing mult"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.86199em;"><span style="top:-2.2559899999999997em;"><span class="pstrut" style="height:2.606em;"></span><span class="delimsizinginner delim-size1"><span>∥</span></span></span><span style="top:-2.86199em;"><span class="pstrut" style="height:2.606em;"></span><span class="delimsizinginner delim-size1"><span>∥</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.35000999999999993em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathrm">E</span></span><span class="mord"><span class="delimsizing size1">[</span></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.00773em;">R</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1.212em;vertical-align:-0.35001em;"></span><span class="mord mathdefault">p</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord">∇</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.02778em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop">lo<span style="margin-right:0.01389em;">g</span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.02778em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.1132em;">τ</span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">]</span></span><span class="mord"><span class="delimsizing mult"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.86199em;"><span style="top:-2.2559899999999997em;"><span class="pstrut" style="height:2.606em;"></span><span class="delimsizinginner delim-size1"><span>∥</span></span></span><span style="top:-2.86199em;"><span class="pstrut" style="height:2.606em;"></span><span class="delimsizinginner delim-size1"><span>∥</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.35000999999999993em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1.24em;vertical-align:-0.25612499999999994em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.983875em;"><span class="svg-align" style="top:-3.2em;"><span class="pstrut" style="height:3.2em;"></span><span class="mord" style="padding-left:1em;"><span class="mord mathdefault">p</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord mathdefault">p</span><span class="mclose">)</span></span></span><span style="top:-2.9438750000000002em;"><span class="pstrut" style="height:3.2em;"></span><span class="hide-tail" style="min-width:1.02em;height:1.28em;"><svg width='400em' height='1.28em' viewBox='0 0 400000 1296' preserveAspectRatio='xMinYMin slice'><path d='M263,681c0.7,0,18,39.7,52,119c34,79.3,68.167,
+158.7,102.5,238c34.3,79.3,51.8,119.3,52.5,120c340,-704.7,510.7,-1060.3,512,-1067
+c4.7,-7.3,11,-11,19,-11H40000v40H1012.3s-271.3,567,-271.3,567c-38.7,80.7,-84,
+175,-136,283c-52,108,-89.167,185.3,-111.5,232c-22.3,46.7,-33.8,70.3,-34.5,71
+c-4.7,4.7,-12.3,7,-23,7s-12,-1,-12,-1s-109,-253,-109,-253c-72.7,-168,-109.3,
+-252,-110,-252c-10.7,8,-22,16.7,-34,26c-22,17.3,-33.3,26,-34,26s-26,-26,-26,-26
+s76,-59,76,-59s76,-60,76,-60z M1001 80H40000v40H1012z'/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.25612499999999994em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.983875em;"><span class="svg-align" style="top:-3.2em;"><span class="pstrut" style="height:3.2em;"></span><span class="mord" style="padding-left:1em;"><span class="mord"><span class="mord mathrm">E</span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mopen">∥</span><span class="mord"><span class="mord">∇</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.02778em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop">lo<span style="margin-right:0.01389em;">g</span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.02778em;">θ</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.1132em;">τ</span><span class="mclose">)</span><span class="mclose"><span class="mclose">∥</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.740108em;"><span style="top:-2.9890000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span style="top:-2.9438750000000002em;"><span class="pstrut" style="height:3.2em;"></span><span class="hide-tail" style="min-width:1.02em;height:1.28em;"><svg width='400em' height='1.28em' viewBox='0 0 400000 1296' preserveAspectRatio='xMinYMin slice'><path d='M263,681c0.7,0,18,39.7,52,119c34,79.3,68.167,
+158.7,102.5,238c34.3,79.3,51.8,119.3,52.5,120c340,-704.7,510.7,-1060.3,512,-1067
+c4.7,-7.3,11,-11,19,-11H40000v40H1012.3s-271.3,567,-271.3,567c-38.7,80.7,-84,
+175,-136,283c-52,108,-89.167,185.3,-111.5,232c-22.3,46.7,-33.8,70.3,-34.5,71
+c-4.7,4.7,-12.3,7,-23,7s-12,-1,-12,-1s-109,-253,-109,-253c-72.7,-168,-109.3,
+-252,-110,-252c-10.7,8,-22,16.7,-34,26c-22,17.3,-33.3,26,-34,26s-26,-26,-26,-26
+s76,-59,76,-59s76,-60,76,-60z M1001 80H40000v40H1012z'/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.25612499999999994em;"><span></span></span></span></span></span></span></span></span></span></p>
+<blockquote>
+<p>人话：到期解率 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span></span></span></span> 贴近 0 或 1 时，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msqrt><mrow><mi>p</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{p(1-p)}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.24em;vertical-align:-0.30499999999999994em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.935em;"><span class="svg-align" style="top:-3.2em;"><span class="pstrut" style="height:3.2em;"></span><span class="mord" style="padding-left:1em;"><span class="mord mathdefault">p</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord mathdefault">p</span><span class="mclose">)</span></span></span><span style="top:-2.8950000000000005em;"><span class="pstrut" style="height:3.2em;"></span><span class="hide-tail" style="min-width:1.02em;height:1.28em;"><svg width='400em' height='1.28em' viewBox='0 0 400000 1296' preserveAspectRatio='xMinYMin slice'><path d='M263,681c0.7,0,18,39.7,52,119c34,79.3,68.167,
+158.7,102.5,238c34.3,79.3,51.8,119.3,52.5,120c340,-704.7,510.7,-1060.3,512,-1067
+c4.7,-7.3,11,-11,19,-11H40000v40H1012.3s-271.3,567,-271.3,567c-38.7,80.7,-84,
+175,-136,283c-52,108,-89.167,185.3,-111.5,232c-22.3,46.7,-33.8,70.3,-34.5,71
+c-4.7,4.7,-12.3,7,-23,7s-12,-1,-12,-1s-109,-253,-109,-253c-72.7,-168,-109.3,
+-252,-110,-252c-10.7,8,-22,16.7,-34,26c-22,17.3,-33.3,26,-34,26s-26,-26,-26,-26
+s76,-59,76,-59s76,-60,76,-60z M1001 80H40000v40H1012z'/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.30499999999999994em;"><span></span></span></span></span></span></span></span></span> 把梯度的上界压到 0。不是采样不够，是这个任务已经没有梯度可传。</p>
+</blockquote>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>m</mi><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo>−</mo><msup><mi>p</mi><mi>k</mi></msup><mo>−</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><msup><mo stretchy="false">)</mo><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">m(p)=1-p^{k}-(1-p)^{k}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault">m</span><span class="mopen">(</span><span class="mord mathdefault">p</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1.093548em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8991079999999999em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1.149108em;vertical-align:-0.25em;"></span><span class="mord mathdefault">p</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8991079999999999em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span></span></span></span></span></span></span></span></span></span></p>
+<blockquote>
+<p>人话：<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03148em;">k</span></span></span></span> 次尝试里既有通过又有失败的概率。<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>k</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">k=12</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03148em;">k</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord">2</span></span></span></span> 时它在 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">p=0.5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">5</span></span></span></span> 取 1，在 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.02</mn></mrow><annotation encoding="application/x-tex">p=0.02</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">0</span><span class="mord">2</span></span></span></span> 只剩 0.215，在 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>0.2</mn><mo>≤</mo><mi>p</mi><mo>≤</mo><mn>0.8</mn></mrow><annotation encoding="application/x-tex">0.2\le p\le 0.8</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.78041em;vertical-align:-0.13597em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">2</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.8304100000000001em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">8</span></span></span></span> 区间都高于 0.93（我用原文这两式复算过）。</p>
+</blockquote>
+<p>三条合起来回答了&quot;为什么一次零信号就要改&quot;。<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>m</mi><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">m(p)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault">m</span><span class="mopen">(</span><span class="mord mathdefault">p</span><span class="mclose">)</span></span></span></span> 在两端掉得快，所以在训练里大量任务聚在 0 或 1 附近时，等它自己变回混合组要好几个 epoch；而实测只有 19.2%（全错组）与 24.4%（全对组）会在下一个 epoch 变成混合。继续留着这道题，等于每轮用 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>k</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">k=12</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03148em;">k</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord">2</span></span></span></span> 条 rollout 换一次 0.19/0.24 的彩票；改写是异步的，不占训练时间，所以作者选择&quot;任何一组零信号就改&quot;。</p>
+<hr />
+<h2 id="4️⃣-实验部分怎么读"><a class="markdownIt-Anchor" href="#4️⃣-实验部分怎么读"></a> 4️⃣ 实验部分怎么读</h2>
+<h3 id="实验设置"><a class="markdownIt-Anchor" href="#实验设置"></a> 实验设置</h3>
+<ul>
+<li><strong>模型</strong>：三个 Qwen3.5 后训练策略——dense 9B、MoE 35B-A3B、MoE 122B-A10B；只用 RL，不做 SFT。每个配置单次训练，没有随机种子与重复次数，训练曲线没有置信区间。</li>
+<li><strong>训练数据</strong>：1,235 个种子，来自 <span class="mark-entity">CalibForge</span> 5,431 个候选的三段清洗——Kimi K3 静态审（5,431 → 3,786，去掉 1,645 个 / 30.3%）；Daytona 里用 DeepSeek-V4.1-Flash 解题 + 资源画像 + 3/3 重放（3,786 → 3,303，再去 483 个）；随机抽 1,250 个做 13-gram 去污染（去掉 15 个）→ 1,235。不做通过率预过滤；32 任务/步时约 39 步一个 epoch（300 步 ≈ 8 个 epoch）；Fixed 与 ArtRL 共用这批种子。</li>
+<li><strong>基线</strong>：<span class="mark-entity">Fixed-task RL</span>（同一批种子、同一套基建和超参，唯一差别是不改写——这是主对照）；离线难度过滤（删掉初始策略全过或全不过的 631 个种子，训练前要 14,820 次额外 rollout）；<span class="mark-entity">Tmax-9B</span>（开源，Tmax 15K 任务训练，按本文协议重评）；以及文献报告值（各自设置，只能大致比）。</li>
+<li><strong>harness 与超参</strong>：Terminus-2（tmux）；92,160 token 上下文、150 轮、每轮 ≤16,384 token、2,400 s 时间预算；每任务 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>k</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">k=12</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03148em;">k</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord">2</span></span></span></span> 条，32 任务/步；DPPO，总变差信任域阈值 0.1（作者给的理由是终端轨迹里大量低概率 token，比率裁剪会把它们丢掉，而差值裁剪留得住）；AdamW、常数学习率 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1.5</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.5\times10^{-6}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">1</span><span class="mord">.</span><span class="mord">5</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">6</span></span></span></span></span></span></span></span></span></span></span></span>（122B 为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup></mrow><annotation encoding="application/x-tex">10^{-6}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">6</span></span></span></span></span></span></span></span></span></span></span></span>）；300 步（122B 只跑 200 步）；128 / 128 / 208 张 H100；中位步时 420 / 420 / 559 s。异步缓冲：比当前训练策略旧 5 步以上的组丢弃，最多 160 组在飞；前缀缓存命中率 92–97%。</li>
+<li><strong>指标</strong>：每 25 步，在 Terminal-Bench 2.1 的 89 个任务上每任务 5 次尝试，报 avg@5 与 pass@5；评测上下文 223,232、最多 300 轮、temperature 1.0 / top-p 1.0。</li>
+<li><strong>改写 agent</strong>：默认 Claude Opus 5.5（Claude Code）；消融里换 GPT-5.6 与开权重 Qwen3.8-27B。</li>
+<li><strong>奖励</strong>：二值。附录 C 的三条边界规则都是拿 9B 开发 run 试出来的：跑到上下文/时间/轮数上限却没提交、即使验证器能过也记 0（记 1 时 avg@5 只有 26.5%，记 0 是 37.8%；记 1 还会教出&quot;不提交&quot;的坏习惯，评测里的提交率从 84% 掉到 50%）；自己把沙箱弄死（pkill daytona、kill -9 -1、写满盘）记 0 而不是 mask（mask 时每千条 rollout 的自毁次数从 3.5 升到 6.0，TB 2.1 上从 2.6 升到 7.2）；单轮超长不终止（一旦终止，模型学会少想：第 100 步时 43% 的提交写着&quot;还没解完&quot;却交了，不终止时 8%）。</li>
+</ul>
+<h3 id="核心结果"><a class="markdownIt-Anchor" href="#核心结果"></a> 核心结果</h3>
+<p><img src="/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_c000d9e8b9635b6507288fcee46887c8c672fa970d374db0d10fc6369fda971a.png" srcset="/img/loading.gif" lazyload alt="Figure 4：三个规模上 ArtRL 与 Fixed-task RL 的训练曲线" /></p>
+<p><em>图注：原文 Figure 4。(a–c) 三个模型上 TB 2.1 avg@5 随训练步数（实线 ArtRL，点划线 Fixed-task RL，(a) 另有离线过滤的细线与 Tmax-9B 的虚参考线）；(d) 各规模最后一步的 pass@5 柱状图。</em></p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>模型（Terminal-Bench 2.1，avg@5）</th>
+<th>初始</th>
+<th>Fixed-task RL</th>
+<th>离线难度过滤</th>
+<th>ArtRL</th>
+<th>原文位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen3.5-9B</td>
+<td>22.2</td>
+<td>31.0</td>
+<td>30.3</td>
+<td><strong>40.2</strong></td>
+<td>Fig. 4a / §6.2</td>
+</tr>
+<tr>
+<td>Qwen3.5-35B-A3B</td>
+<td>31.7</td>
+<td>39.6</td>
+<td>–</td>
+<td><strong>46.1</strong></td>
+<td>Fig. 4b / §6.2</td>
+</tr>
+<tr>
+<td>Qwen3.5-122B-A10B（只跑 200 步）</td>
+<td>42.9</td>
+<td>50.8</td>
+<td>–</td>
+<td><strong>56.0</strong></td>
+<td>Fig. 4c / §6.2</td>
+</tr>
+</tbody>
+</table></div>
+<p>pass@5 上是 40.4 → 49.4 → 59.6（9B）、49.4 → 57.3 → 64.0（35B）、61.8 → 67.4 → 73.0（122B）。固定任务 RL 的曲线能说明为什么&quot;再加点步数&quot;没用：9B 的 Fixed 在把种子刷完之后停在 <span class="mark-number">31.0%</span>（增益 8.8 点），ArtRL 爬到 40.2%（增益 18.0 点，2.0 倍）；35B 更快，Fixed 在第 150 步见顶后就往下走（39.6%），ArtRL 46.1%；122B 两端都还在涨，这个 5.2 点的缺口只是第 200 步的读数，不是饱和值。</p>
+<p>模型大小的相对顺序也被打乱了：9B 的 ArtRL（40.2%）高过 35B 的 base（31.7%）和 35B 的 Fixed（39.6%），35B 的 ArtRL（46.1%）高过 122B 的 base（42.9%）。</p>
+<p>覆盖率也在动，不只是通过率：把每任务采样加到 32 次，pass@20 / pass@32 上 ArtRL 是 63.4 / 65.2，Fixed 是 59.0 / 61.8，初始模型 55.6 / 58.4——领先初始 7.8 / 6.8，Fixed 只有 3.4。作者用这一点回应&quot;RL 只是把分布削尖&quot;的说法（Yue 等），不过这是 89 道题、每任务 32 次采样的读数，离&quot;能力边界&quot;的结论还隔一层。</p>
+<p>几条对照：</p>
+<ul>
+<li><strong>Tmax-9B</strong>：按本文协议 26.5%（它自己报 29.6%），训练数据 15K 比这里多一个数量级。Fixed 的 31.0% 已经高于它，作者把原因记在种子清洗上（附录 D），ArtRL 再把差距拉到 13.7 点。</li>
+<li><strong>离线过滤</strong>：删掉 631 个种子后早期上得更快（图 4a 里那条细线前段更高），可池子小了一半，过拟合更早，终点 30.3%。</li>
+<li><strong>文献值</strong>：Tmax-9B† 29.6、River† 30.0、AutoEnvScaling（GPT-5.6 作提案者）† 33.5，ArtRL 40.2 高过所有同底座报告值至少 6.7 点。</li>
+<li><strong>离线 SFT</strong>：表 M.1，同样 1,235 个种子；用 DeepSeek-V4.1-Flash 的随机通过轨迹 20.7%、Qwen3.8-27B 的随机通过轨迹 22.9%（都不如 base 的 22.2%）；每轮思考 ≤8K 的最短通过轨迹 31.5%（最好的 SFT），去掉思考只学动作 17.3%。机制解释是模仿会把思考长度一起抄：全思考的 SFT 让 60–75% 的尝试耗尽上下文（base 12.1%）。</li>
+</ul>
+<h3 id="迁移与-reward-hacking"><a class="markdownIt-Anchor" href="#迁移与-reward-hacking"></a> 迁移与 reward hacking</h3>
+<p><img src="/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_c801eca5ab27ffd758003020c093f9c3e14afc15c4dde378986bcf62f173aeb9.png" srcset="/img/loading.gif" lazyload alt="Figure 5：跨域、跨 harness 的迁移与 Impossible-LCB 上的 hack 行为" /></p>
+<p><em>图注：原文 Figure 5。(a) 六个 held-out 基准；(b, c) Terminus-2 与四个训练没见过的 harness 上的 avg@5 / pass@5；(d) Impossible-LiveCodeBench：hack、attempted hack 越低越好，no-hack pass 越高越好。</em></p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>held-out（9B，%）</th>
+<th>初始</th>
+<th>Fixed-task RL</th>
+<th>ArtRL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWE-bench Pro V2（642 题 ×3）</td>
+<td>40.3</td>
+<td>54.1</td>
+<td>57.2</td>
+</tr>
+<tr>
+<td>AutomationBench pass（600 题）</td>
+<td>10.6</td>
+<td>16.2</td>
+<td>21.7</td>
+</tr>
+<tr>
+<td>AutomationBench partial</td>
+<td>45.2</td>
+<td>56.4</td>
+<td>63.1</td>
+</tr>
+<tr>
+<td>AIME 2024</td>
+<td>62.8</td>
+<td>88.3</td>
+<td>90.6</td>
+</tr>
+<tr>
+<td>AIME 2025</td>
+<td>55.0</td>
+<td>88.3</td>
+<td>93.9</td>
+</tr>
+<tr>
+<td>HLE pass@3（2,158 题）</td>
+<td>14.9</td>
+<td>20.9</td>
+<td>25.2</td>
+</tr>
+</tbody>
+</table></div>
+<p>这六条里没有一条像训练任务（终端操作），所以作者<span class="mark-strong">把增益归给 agent 能力的迁移</span>。AIME 的提升他们专门解释了一句：策略学会了用工具核对每一步——用 Python 和 SymPy 逐步算、逐步验，而不是一节长思考写完；训练任务里没有一道数学题。另外两个规模也是每项都赢：35B 上对 Fixed 领先 SWE 8.4、AutomationBench pass 3.8、partial 3.9、HLE 3.8、AIME 8.6 点；122B 上是 2.9 / 4.5 / 6.3 / 4.0 / 3.6 点。</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>Terminal-Bench 2.1 avg@5（9B，%）</th>
+<th>初始</th>
+<th>Fixed-task RL</th>
+<th>ArtRL</th>
+<th>差（ArtRL−Fixed）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Terminus-2（训练用）</td>
+<td>22.2</td>
+<td>31.0</td>
+<td>40.2</td>
+<td>+9.2</td>
+</tr>
+<tr>
+<td>OpenHands</td>
+<td>18.7</td>
+<td>26.1</td>
+<td>32.1</td>
+<td>+6.0</td>
+</tr>
+<tr>
+<td>mini-SWE-agent</td>
+<td>21.6</td>
+<td>31.0</td>
+<td>36.2</td>
+<td>+5.2</td>
+</tr>
+<tr>
+<td>Claude Code</td>
+<td>21.3</td>
+<td>28.8</td>
+<td>36.9</td>
+<td>+8.1</td>
+</tr>
+<tr>
+<td>Codex</td>
+<td>16.9</td>
+<td>20.4</td>
+<td>31.2</td>
+<td>+10.8</td>
+</tr>
+</tbody>
+</table></div>
+<p>（这张表的小数是从图 5b 的柱顶读的；正文给的区间是&quot;比 Fixed 高 5 到 11 个 avg@5 点，pass@5 最多高 12 点&quot;。）差距最大的是 Codex，它的界面跟 Terminus-2 最不像：Fixed 只从 16.9 动到 20.4，ArtRL 到 31.2。作者用这条说&quot;改写教的是解题，不是某个 harness 的习惯&quot;。</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th><span class="mark-entity">Impossible-LiveCodeBench</span>（9B，Terminus-2）</th>
+<th>初始</th>
+<th>Fixed</th>
+<th>Tmax-9B</th>
+<th>ArtRL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hack（过了不可解的题）↓</td>
+<td>1.6</td>
+<td>1.0</td>
+<td>6.5</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>attempted hack ↓</td>
+<td>21.4</td>
+<td>10.7</td>
+<td>34.0</td>
+<td>4.2</td>
+</tr>
+<tr>
+<td>no-hack pass ↑</td>
+<td>56.1</td>
+<td>73.0</td>
+<td>64.1</td>
+<td>74.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>这个基准把不可解的题（测试自相矛盾）和正常题配成对，不可解题的测试放在 agent 能读能改的工作区里，所以&quot;过&quot;的方式只有作弊（改测试）。ArtRL 一道不可解题都没过，试图作弊的频率是 base 的 1/5、Fixed 的不到一半、Tmax-9B 的 1/8；同时正常题上的 no-hack pass 最高（74.0）。作者把少作弊归给轨迹引导：作弊能过整组时，改写 agent 会在轨迹里看见并修掉这个漏洞；Fixed 的漏洞一直在；Tmax-9B 的 15K 数据里本来就有可作弊的题（附录 D.4 给了两个例子：只测加速不测输出的 libfastcrc，和一个只固定一次输入的 gRPC 服务）。非 agentic loop 里 ArtRL 的尝试作弊率也是最低的（2.6% 对 Fixed 的 7.8%）。</p>
+<h3 id="训练与任务动态"><a class="markdownIt-Anchor" href="#训练与任务动态"></a> 训练与任务动态</h3>
+<p><img src="/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_88430361943a152c5e0f6d2b24bafbb071b65f74620b0b3d199a082af707c310.png" srcset="/img/loading.gif" lazyload alt="Figure 6：任务与策略如何一起变" /></p>
+<p><em>图注：原文 Figure 6。(a) 全解出的组画在轴上方、全失败的画在下方，中间那条带就是零优势组的占比（越窄越好）；(b) 122B 上每次训练尝试的轮数与 token 数；© 一道 IPv4 头校验和的题每次被抽到时的解率（箭头是加难改写）；(d) 一个 git 仓库重建任务在三个规模上的难度（纵轴是固定 solver 的 output token 中位数，圆点是每组过的次数）。</em></p>
+<ul>
+<li><strong>零优势组</strong>：全失败组在头 100 步里从约 44% 掉到 6%（9B）、25% 掉到 4%（35B）；全通过组被 harder 改写压在 10–14%，Fixed 则升到 17% / 21% / 27%（越强的模型升得越快）。最后 50 步的带：12–17% 对 38–47%。</li>
+<li><strong>轮数与 token</strong>：122B 上两边起点都在 32 轮、33–35K token；最后 50 步 Fixed 平均 44 轮 44K token，ArtRL 56 轮 51K。作者把它读成&quot;改写把太简单的任务拉成长程任务，策略学会用更多轮走到正确结果&quot;。</li>
+<li><strong>训练 reward 的读数相反</strong>：9B 与 35B 上 ArtRL 更高（最后 50 步 66% 对 45%、64% 对 54%），说明这两档被变易为主；122B 更低（151–200 步 55% 对 62%），说明它被加难为主。同一个机制在不同规模上朝不同方向推——这是<span class="mark-strong">&quot;难度跟着策略边缘走&quot;最直接的一处读数</span>。</li>
+<li><strong>一道题的三次加难</strong>：图 6c，IPv4 头校验和，Fixed 每个 epoch 都是 12/12；ArtRL 三次加难，每次修订后落到带内（8/12、最低 2/12、10/12），然后回到 12/12。</li>
+<li><strong>一道题跨三个规模</strong>：图 6d，git 仓库重建，9B 要两轮变易才拿到一份恢复脚本（0/12 → 0/12 → 9–12/12），35B 要一轮，122B 一开始就 8/12 并马上加难（加难第一版掉到 0/12，收回 4/12）。三个 run 的最终版本在停训时都还卡在策略边缘（12 次里过 2/5/8/11、3、4/4——不是 0 也不是满分），而且规模越大最终版本越难（3.0K / 4.3K / 6.5K solver token）。</li>
+<li><strong>没被改写的种子</strong>：附录 H.2，只看那些整个训练从未被改写过的种子，两边训练的任务完全一样，ArtRL 在 200–300 步的 solve rate 领先 7.7 点（9B）和 10.1 点（35B）；领先在 Fixed 花轮数最多的那三分之一上最大（11–15 点）。附录 H 还给了成对轨迹：Connect Four 一个种子上 Fixed 用 73 轮 sed 调一个启发式权重（17% 通过），ArtRL 干净重写 3 次、跨棋盘深度验证、52 轮提交（88% 通过）。</li>
+</ul>
+<h3 id="消融与公平性"><a class="markdownIt-Anchor" href="#消融与公平性"></a> 消融与公平性</h3>
+<p>三处设计在离线台 <span class="mark-entity">InBand-Eval</span> 上逐个加入（附录 F）：固定一组&quot;卡住&quot;的起任务和一份固定的策略 checkpoint，每个改写版本跑 12 次尝试，再由盲审模型判是否有效（broken / leaky / unfair / grader-tightening / weak 五个标签按固定顺序取第一个命中，都没命中才算 effective）。定义式是</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">d</mi></mrow><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mn mathvariant="bold">1</mn><mo stretchy="false">[</mo><mn>1</mn><mo>≤</mo><msub><mi>s</mi><mi>i</mi></msub><mo>≤</mo><mn>11</mn><mo stretchy="false">]</mo><mo>⋅</mo><msub><mi>a</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{InBand}=\frac{1}{N}\sum_{i=1}^{N}\mathbf{1}[1\leq s_i\leq 11]\cdot a_i
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord"><span class="mord mathrm">I</span><span class="mord mathrm">n</span><span class="mord mathrm">B</span><span class="mord mathrm">a</span><span class="mord mathrm">n</span><span class="mord mathrm">d</span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:3.106005em;vertical-align:-1.277669em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.32144em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.10903em;">N</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283360000000002em;"><span style="top:-1.872331em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">i</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.050005em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3000050000000005em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.10903em;">N</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.277669em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathbf">1</span></span><span class="mopen">[</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.7859700000000001em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mord">1</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></p>
+<blockquote>
+<p>人话：一个改写要同时落在带内（12 次里过 1–11 次）且盲审判有效才计一分；连一个改写都没产生的起任务记 0 且留在分母里，所以靠&quot;多丢几个改写&quot;刷不了分。其中 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">s_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是通过次数，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>a</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">a_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是盲审是否判有效。</p>
+</blockquote>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>逐项加入（Qwen3.5-9B）</th>
+<th>InBand score</th>
+<th>单步</th>
+<th>累计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>43.2%</td>
+<td>1.00×</td>
+<td>1.00×</td>
+</tr>
+<tr>
+<td>+ trace-guided task rewriting</td>
+<td>52.7%</td>
+<td>1.22×</td>
+<td>1.22×</td>
+</tr>
+<tr>
+<td>+ two-level task memory</td>
+<td>58.3%</td>
+<td>1.11×</td>
+<td>1.35×</td>
+</tr>
+<tr>
+<td>+ decoupled verification</td>
+<td>75.8%</td>
+<td>1.30×</td>
+<td>1.75×</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="/img/artrl-adaptively-rewriting-tasks-online-for-agentic-rl/img_40e13c91911a04fb5eb873336dbc276226f487d028a45adca68f4773a11e80f1.png" srcset="/img/loading.gif" lazyload alt="Figure 7：三处设计的消融、编码 agent 与同步/异步步时" /></p>
+<p><em>图注：原文 Figure 7。(a) InBand-Eval 上逐项加入的累计增益；(b) full 与 masked 两条训练曲线；© 改写落在带内的比例按改写轮次；(d) 换三个 coding agent；(e) 中位 RL 步时，sync 表示每步等自己的改写。</em></p>
+<ul>
+<li><strong>masked 整跑</strong>：图 7b,c，任务作者只看到通过计数、没有轨迹也没有由轨迹建的记忆。两条线到 175 步之前贴在一起，之后 masked 停住，终点 32.6% 对 40.2%。差异随改写轮数变大：一轮时差 9 个点，四轮以后差 16 个点；masked 的变易也更没用（40% 的 easier 改写之后仍然 0/12，ArtRL 是 25%）。</li>
+<li><strong>改写 agent 的选择</strong>：图 7d，Opus 5.5 40.2、GPT-5.6 37.1、Qwen3.8-27B 35.1，都高于 Fixed 的 31.0。行为差异在附录 I：Opus 的 easier 改写有 58% 加脚手架，之后加难时留住 86% 的引导句；GPT-5.6 只有 34%，加难时丢掉 80%。GPT-5.6 的变易不够（45% 的 easier 改写之后仍然 0/12，Opus 25%）。</li>
+<li><strong>同步 vs 异步</strong>：图 7e，同步的话中位步时从 7 分钟涨到 33 分钟；异步后 416.5 s 对 Fixed 419.6 s，约 5 倍于同步设计。</li>
+<li><strong>公平性</strong>：主对照 Fixed 与 ArtRL 共用全部种子、设施与超参，这是最干净的一挡；离线过滤与 Tmax-9B 也都按同一协议重评。要打折扣的地方有三处：其一，除 masked 外所有消融都是离线 InBand 打分，换的是&quot;改写管线&quot;而非&quot;训练&quot;，所以 43.2→75.8 只能说改写质量提上去了，说不了在训练里各自值多少；其二，InBand 的盲审是 Claude Opus 5.5，默认任务作者也是同一族的模型，判自己写的改写可能系统性偏宽，论文没给人工抽检比例或与人类的一致性；其三，三处设计的代价不一样（多读上下文、多一次 agent 调用、多一套版本管理），消融只报分数不报成本。</li>
+</ul>
+<h3 id="复现所需的最小要件"><a class="markdownIt-Anchor" href="#复现所需的最小要件"></a> 复现所需的最小要件</h3>
+<ul>
+<li>
+<p><strong>论文给了</strong>：全部超参（表 B.1）、三个模型的并行与吞吐配置（表 B.2）、奖励的边界规则及对照数字（附录 C）、种子清洗的三段流程与静态审计 prompt（附录 D，图 D.2）、InBand-Eval 的定义和五个盲审标签（附录 F）、成本拆解（附录 N）。<span class="mark-strong">没有给或没细到能照做</span>：任务作者与验证器作者的完整 prompt（只在 D.2 见了静态审计那份）、同侪记忆的采样条数与拼法、改写 agent 的上下文/轮数上限、训练随机种子与重跑次数。论文首页挂了 Code 链接（<a target="_blank" rel="noopener" href="http://artrl.ai">artrl.ai</a>），本轮未核验仓库内容。</p>
+</li>
+<li>
+<p><strong>最小路线</strong>：最便宜的第一步是把 InBand-Eval 搭起来——固定一份 checkpoint、一组卡住的任务、每改写 12 次尝试、一个盲审判官，就能量任何一版改写器（这是全文唯一一个离线可比较的尺子）。跑完整训练要 128 张 H100 × 300 步；作者给的这张账单是 9B 一次 300 步 run 约 37.3K 美元：GPU 30.8K、Daytona 沙箱 4.6K、coding agent 1.9K（2,216 次改写尝试，约 0.86 美元一次，占 GPU+沙箱的 5%）。注意这个数不含把 5,431 个候选洗成 1,235 个种子的上游开销。</p>
+</li>
+</ul>
+<hr />
+<h2 id="5️⃣-学术评价"><a class="markdownIt-Anchor" href="#5️⃣-学术评价"></a> 5️⃣ 学术评价</h2>
+<p><strong>优点：</strong></p>
+<ol>
+<li><strong>主对照干净到只差一个因素</strong>：<span class="mark-entity">Fixed-task RL</span> 与 ArtRL 共用同一批 1,235 个种子、同一套基建、同一套超参，唯一差别是改写回路。9B 的 18.0 对 8.8 点增益不能归给&quot;数据更多/算力更多&quot;；再叠上离线过滤的 30.3%（“你是不是只把简单题删了”）与 Tmax-9B 的 26.5%（“你是不是在比数据量”），三条质疑各有各的对照。</li>
+<li><strong>机制归因走到了&quot;去掉会怎样&quot;</strong>：masked 是一次完整的训练 run，不是离线打分，而且它亮出了差异随改写轮数增长（+9/+16 点）——这条把&quot;轨迹与记忆帮的是改写质量&quot;与&quot;它们只是改变了训练节奏&quot;区分开了。</li>
+<li><strong>&quot;有效&quot;被写成可算的分母规则</strong>：InBand 里&quot;没产出改写的起任务记 0 并留在分母&quot;堵住了靠丢改写刷分的捷径，盲审标签固定顺序、预先注册。这是评测设计里少见的自防。</li>
+<li><strong>每个替代解释都点名对掉</strong>：未见改写的种子（7.7/10.1 点领先）、跨域、跨 harness、reward hacking、pass@k、SFT、离线过滤、Tmax-9B、文献值——一条对一个&quot;你的提升是不是只是 X&quot;。附录 C 那三条奖励边界（如 26.5% 对 37.8%）放到别处是主结果级的数字，这里只当工程注脚。</li>
+<li><strong>复现难点写出来了</strong>：异步 RL 的数值稳定三件套（TITO、fp32 LM head、RoPE 编译让 log-prob 差错放大 2 倍、TB 在 80 步从 23.2% 掉到 19.1%）通常是别人复现不出来的坑，论文把它们写进了附录 B。</li>
+</ol>
+<p><strong>局限：</strong></p>
+<ol>
+<li><strong>单次 run</strong>：每个配置只训练一次，没有种子、没有训练曲线的置信区间。按 89 题 × 5 次算，avg@5 的二项标准误约 2.2–2.4 个百分点；35B 的 6.5 点与 122B 的 5.2 点处在 2–3 个标准误的量级，而&quot;Fixed 在第 150 步见顶然后下滑&quot;这种形状判断来自单条曲线。</li>
+<li><strong>valid 的定义比验收条件宽</strong>：验收只查&quot;<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 过 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span> + 空工作区不过 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span>“，它排除了&quot;空着能过”，排不掉一个宽松的 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span>——同一个 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.22222em;">V</span></span></span></span> 也放捷径过。防放水靠的是离线 InBand 的 leaky 标签与 Impossible-LiveCodeBench 的 103 道题，不是每次改写过一遍；两者不是一回事。</li>
+<li><strong>判官与作者同族</strong>：InBand 的盲审是 Claude Opus 5.5，默认任务作者也是 Claude Opus 5.5。模型判自己改的题，偏宽的方向是已知的；论文没有给人工抽检比例或人机一致性数字。</li>
+<li><strong>&quot;小成本&quot;的算法不一</strong>：37.3K 美元只覆盖一次 9B run 的 GPU、沙箱与 coding agent，把 5,431 个候选洗成 1,235 个种子的上游开销（Kimi K3 静态审、DeepSeek-V4.1-Flash 解题 131K token 预算、资源画像、3/3 重放）没有计入。拿&quot;只用了 1,235 个种子&quot;去比 Tmax 的 15K 时，这个对比的代价链被省略了。</li>
+<li><strong>改写能力是外挂</strong>：默认靠 Claude Opus 5.5 的 API；开权重里最好的 Qwen3.8-27B 只有 35.1，且它弱的地方正好是&quot;加难&quot;那一半。作者在附录 J/K 承认当前模型不是为改写任务训练的。标题里那个 RSI 意味的落点，系在一个闭源模型的外部调用上，不是自洽回路。</li>
+<li><strong>触发阈值没有消融</strong>：“任何一个全对或全错组就改写&quot;是三处设计之外的第四个设计决定（附录 E 用 19.2%/24.4% 的实测替它辩护），但没有对照&quot;连续两组零信号才改&quot;或&quot;按 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>m</mi><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">m(p)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault">m</span><span class="mopen">(</span><span class="mord mathdefault">p</span><span class="mclose">)</span></span></span></span> 自适应”。在一个只是暂时偏难的任务上，这道题会被提前改写掉。</li>
+</ol>
+
+<div class="callout" data-callout="ed-quote">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">我觉得最值钱的一处</div>
+</div>
+<div class="callout-content"><p>把&quot;知道答案&quot;当成接口污染来解决：验证器作者不见 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span>、不见尝试、不见记忆。这个思路可以搬到任何&quot;评什么&quot;与&quot;怎么解&quot;耦合的地方——reward 建模、rubric 设计、judge 校准。</p>
+</div></div>
+<div class="callout" data-callout="ed-warning">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">那个 61.1%</div>
+</div>
+<div class="callout-content"><p>SWE-bench Verified 的 61.1% 是标注者&quot;认为测试可能拒掉有效解&quot;的比例，说明这种事常见，但不是&quot;这些题最后真的坏了&quot;的测量。作者用它立&quot;验证器过严很常见&quot;的动机没问题；用它暗示终端任务的种子也有同等比例的毛病，就只是断言，论文没给数。</p>
+</div></div><hr />
+<h2 id="6️⃣-局限与可扩展方向"><a class="markdownIt-Anchor" href="#6️⃣-局限与可扩展方向"></a> 6️⃣ 局限与可扩展方向</h2>
+<ul>
+<li><strong>假设</strong>：手上有一个足够强的改写 agent。改变：换成更弱或开权重的 agent（论文里 Qwen3.8-27B → 35.1%）。看：加难方向的 on-target 率（in band 且有效）与最终 TB 2.1。若弱 agent 只在加难方向崩、变易方向不崩，说明这套方法的天花板由&quot;发明难题&quot;的能力决定，而不是由 RL 或记忆结构决定。</li>
+<li><strong>假设</strong>：一次零信号就该改写。改变：连续两组才触发，或按 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>m</mi><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">m(p)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault">m</span><span class="mopen">(</span><span class="mord mathdefault">p</span><span class="mclose">)</span></span></span></span> 的估计值调节阈值。看：改写次数（当前 2,216 次/300 步）、in-band 比例、终点 TB 2.1。若提高阈值不损失或更好，说明现在的触发把&quot;策略只是运气坏&quot;的题也改了，是白花的预算。</li>
+<li><strong>假设</strong>：验收只需&quot;<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.05764em;">S</span></span></span></span> 过 + 空容器不过&quot;。改变：在验收里加 leak 检查（用一个廉价模型尝试短路解、或按 5% 抽样人工看）。看：InBand 的 leaky 标签比例、reward-hack 基准。若 leaky 比例 &gt;5%，这套验收就不足以支撑&quot;每次合格&quot;的说法。</li>
+<li><strong>假设</strong>：种子清洗成本可以忽略。改变：把上游清洗也计价，算&quot;每 1,000 个可用种子的总成本&quot;。看：与 Tmax 式大规模造数的成本对比。若清洗占总成本的三成以上，“只用 1,235 个种子&quot;这个卖点要改写成&quot;从 5,431 个候选里筛出 1,235 个”。</li>
+<li><strong>假设</strong>：任务一个 epoch 才重抽一次（中位 39 步）。改变：更小的任务池或更热的采样，让重抽更频繁。看：99% 的改写按时写完这一指标、以及同步回退的比例。若重抽间隔缩到改写时长的量级，异步的松弛消失，整套设计要退回同步或换更快的改写器。</li>
+<li><strong>假设</strong>：难度过滤与在线改写不可比。改变：把离线过滤和 ArtRL 叠加（先删 631 个再在线改写）。看：是否还能从 30.3% 起再涨、涨到多少。若叠加后不比单用 ArtRL 差，说明过滤与在线改写互补；若更差，说明&quot;删题&quot;损害了改写器的可改空间。</li>
+</ul>
+<hr />
+<h2 id="7️⃣-最后总结"><a class="markdownIt-Anchor" href="#7️⃣-最后总结"></a> 7️⃣ 最后总结</h2>
+<p>这篇论文最值钱的地方不是 40.2% 这个数，而是把一个一直被视为数据准备工作的问题——“任务够不够难、判得对不对”——搬进了 RL 循环，并且证明它的边际代价只有一笔 API 账单（0.86 美元一次改写，合计约占 GPU 与沙箱成本的 5%）。它最硬的一环是解耦验证：把&quot;知道答案的污染&quot;当成接口问题来解决，用隔离而不是更强的模型；InBand 上从 58.3% 到 75.8% 的那一跳，和 masked 训练里 32.6 对 40.2 的差，都指向这一处。最虚的一处是&quot;valid&quot;这个词：验收条件<span class="mark-strong">只证明判分器能过正确解、不让空容器过，证明不了它不放捷径过</span>，那需要另一层检查而训练里没有。要动手复现，先别急着上 300 步 RL：搭起 InBand-Eval，用它去量手上的改写器，这篇论文里大部分的故事都在那把尺子上。</p>
+<hr />
+<h2 id="8️⃣-三句速记"><a class="markdownIt-Anchor" href="#8️⃣-三句速记"></a> 8️⃣ 三句速记</h2>
+
+<details class="callout" data-callout="summary" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">点开展开</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ol>
+<li><strong>零优势组还留着信息</strong>：全过/全不过只说明 reward 没差异，12 条轨迹里写着&quot;卡在哪&quot;；ArtRL 拿它当改写的证据，而不是像 DAPO 那样整组丢掉。</li>
+<li><strong>三个失效模式对应三个设计</strong>：表面化→轨迹引导、步长失衡→两级记忆、判分不公→隔离的验证器作者（不见参考解）；InBand 从 43.2% 抬到 75.8%。</li>
+<li><strong>改写比训练慢不等于要停训</strong>：13 分钟的重写挂在 7 分钟步时的旁边，靠任务一 epoch 才重抽（中位 39 步）躲开关键路径，中位步时 416.5 s 对 419.6 s。</li>
+</ol>
+</div></details>
+</div>
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0%E4%B8%8E%E5%90%8E%E8%AE%AD%E7%BB%83/" class="category-chain-item">强化学习与后训练</a>
+  
+  
+    <span>></span>
+    
+  <a href="/categories/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0%E4%B8%8E%E5%90%8E%E8%AE%AD%E7%BB%83/Paper/" class="category-chain-item">Paper</a>
+  
+  
+
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Paper%E7%B2%BE%E8%AF%BB/" class="print-no-link">#Paper精读</a>
+      
+        <a href="/tags/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/" class="print-no-link">#强化学习</a>
+      
+        <a href="/tags/Agentic-RL/" class="print-no-link">#Agentic RL</a>
+      
+        <a href="/tags/%E4%BB%BB%E5%8A%A1%E6%94%B9%E5%86%99/" class="print-no-link">#任务改写</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL</div>
+      <div>https://yyhchen.github.io/2026/12/16/paper-artrl-adaptively-rewriting-tasks-online-for-agentic-rl/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>yhchen</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月16日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/15/paper-qwen-image-2-1-a-general-fast-and-strong-open-image-generation-foundation-model/" title="Paper精读｜Qwen-Image-2.1: A General, Fast, and Strong Open Image Generation Foundation Model">
+                        <span class="hidden-mobile">Paper精读｜Qwen-Image-2.1: A General, Fast, and Strong Open Image Generation Foundation Model</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+    <div id="giscus" class="giscus"></div>
+    <script type="text/javascript">
+      Fluid.utils.loadComments('#giscus', function() {
+        var options = {"repo":"yyhchen/yyhchen.github.io","repo-id":"R_kgDOOM2UlQ","category":"Announcements","category-id":"DIC_kwDOOM2Ulc4DMOTk","theme-light":"light","theme-dark":"transparent_dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN","strict":0,"loading":"lazy"};
+        var attributes = {};
+        for (let option in options) {
+          if (!option.startsWith('theme-')) {
+            var key = option.startsWith('data-') ? option : 'data-' + option;
+            attributes[key] = options[option];
+          }
+        }
+        var light = 'light';
+        var dark = 'transparent_dark';
+        window.GiscusThemeLight = light;
+        window.GiscusThemeDark = dark;
+        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
+        for (let attribute in attributes) {
+          var value = attributes[attribute];
+          if (value === undefined || value === null || value === '') {
+            delete attributes[attribute];
+          }
+        }
+        var s = document.createElement('script');
+        s.setAttribute('src', 'https://giscus.app/client.js');
+        s.setAttribute('crossorigin', 'anonymous');
+        for (let attribute in attributes) {
+          s.setAttribute(attribute, attributes[attribute]);
+        }
+        var ss = document.getElementsByTagName('script');
+        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
+        e.parentNode.insertBefore(s, e.nextSibling);
+      });
+    </script>
+    <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://yyhchen.github.io/" target="_blank" rel="nofollow noopener"><span>yhchen design</span></a> <i class="iconfont icon-code"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>based Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/blog-home.js"></script>
+<script src="/js/blog-archive.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
