@@ -1,0 +1,1319 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon-32x32.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="yhchen">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="把评测对象从「模型自己答对没有」换成「模型能不能在固定算力预算内造出一个可部署的视觉系统」：46 道来自 77 个公开数据集、覆盖 6 个领域的应用级 CV 题，四款前沿模型在独立 agent 与「专家规划 + 固定实现者」两种设置下平均追平人类专家参考（人类 67.4，模型 68.5–72.8，纯 coding agent 50.7），且排名随设置反转（Fable 独立 72.1 第一，Neon">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Paper精读｜AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?">
+<meta property="og:url" content="https://yyhchen.github.io/2026/12/19/paper-autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/index.html">
+<meta property="og:site_name" content="yhchen&#39;s blog">
+<meta property="og:description" content="把评测对象从「模型自己答对没有」换成「模型能不能在固定算力预算内造出一个可部署的视觉系统」：46 道来自 77 个公开数据集、覆盖 6 个领域的应用级 CV 题，四款前沿模型在独立 agent 与「专家规划 + 固定实现者」两种设置下平均追平人类专家参考（人类 67.4，模型 68.5–72.8，纯 coding agent 50.7），且排名随设置反转（Fable 独立 72.1 第一，Neon">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_db33d7dc02087b7cb67bd3bdb5b5620bc0a81b3596114b9e497378aef181241a.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_76d329c3e97993471f418b2c800f9adabed23c21713c9d363369ac62c54749ab.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_e373d203743c4ec304705fb69cdc1ea5b46ee8c50c45a0580eaa9e69f608288d.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_d7f7a8e8c3dfb8ed2d699ab0fb2c822a299c611399c574bfcb39c6537b22784e.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_9290485334fc8f18b0edae024c5abfb0a2328a2cbaac31a31629496a2dc39fe4.png">
+<meta property="article:published_time" content="2026-12-19T05:55:00.000Z">
+<meta property="article:modified_time" content="2026-12-19T05:55:00.000Z">
+<meta property="article:author" content="yhchen">
+<meta property="article:tag" content="Paper精读">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="Benchmark">
+<meta property="article:tag" content="计算机视觉">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_db33d7dc02087b7cb67bd3bdb5b5620bc0a81b3596114b9e497378aef181241a.png">
+  
+  
+  
+  <title>Paper精读｜AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems? - yhchen&#39;s blog</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/paper-reading.css">
+<link rel="stylesheet" href="/css/blog-redesign.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"yyhchen.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":50,"cursorChar":"_","loop":false,"scope":["home"]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 30vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>yhchen&#39;s blog</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>主页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/paper-reading/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>专题目录</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>足迹·论文库</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_db33d7dc02087b7cb67bd3bdb5b5620bc0a81b3596114b9e497378aef181241a.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.45)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Paper精读｜AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-19 13:55" pubdate>
+          2026-12-19 13:55:00
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          7k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          59 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar category-bar" style="margin-right: -1rem">
+    
+
+
+
+
+
+<div class="category-list">
+  
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="评测与验证"
+        id="heading-8ba97f6ce629a655d313673047092d7b" role="tab" data-toggle="collapse" href="#collapse-8ba97f6ce629a655d313673047092d7b"
+        aria-expanded="true"
+      >
+        评测与验证
+        <span class="list-group-count">(15)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-8ba97f6ce629a655d313673047092d7b"
+           role="tabpanel" aria-labelledby="heading-8ba97f6ce629a655d313673047092d7b">
+        
+        
+          
+          
+  <div class="category-post-list">
+    
+    
+  </div>
+
+          
+  
+    
+    
+    
+    <div class="category-sub row nomargin-x">
+      <a class="category-subitem 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
+        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
+        aria-expanded="true"
+      >
+        Paper
+        <span class="list-group-count">(15)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-d0a662a5235ecde30739fe50cf0de830"
+           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2026/12/19/paper-autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/" title="Paper精读｜AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?"
+           class="list-group-item list-group-item-action
+           active">
+          <span class="category-post">Paper精读｜AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/14/paper-physhow-grounding-procedural-knowledge-into-physical-experience/" title="Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜PhysHow: Grounding Procedural Knowledge into Physical Experience</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/12/paper-mini-frontier-lab-can-agents-automate-ai-research-and-train-language-models-from-scratch/" title="Paper精读｜Mini-Frontier-Lab: Can Agents Automate AI Research and Train Language Models from Scratch?"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Mini-Frontier-Lab: Can Agents Automate AI Research and Train Language Models from Scratch?</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/05/paper-bioxarena-benchmarking-llm-agents-on-multi-modal-biomedical-machine-learning-tasks/" title="Paper精读｜BioXArena: Benchmarking LLM Agents on Multi-Modal Biomedical Machine Learning Tasks"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜BioXArena: Benchmarking LLM Agents on Multi-Modal Biomedical Machine Learning Tasks</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/04/paper-fantastic-ml-discoveries-and-where-to-find-them-expert-verified-evaluation-of-agents-at-the-frontier-of-ml-research/" title="Paper精读｜Fantastic ML Discoveries and Where to Find Them: Expert-Verified Evaluation of Agents at the Frontier of ML Research"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Fantastic ML Discoveries and Where to Find Them: Expert-Verified Evaluation of Agents at the Frontier of ML Research</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/02/paper-spatialtom-modeling-multi-agent-theory-of-mind-for-embodied-spatial-intelligence/" title="Paper精读｜SpatialToM: Modeling Multi-Agent Theory of Mind for Embodied Spatial Intelligence"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SpatialToM: Modeling Multi-Agent Theory of Mind for Embodied Spatial Intelligence</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/29/paper-visualworldbench-a-fine-grained-multi-task-benchmark-for-evaluating-visual-world-knowledge-in-mllms/" title="Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜VisualWorldBench: A Fine-Grained Multi-Task Benchmark for Evaluating Visual World Knowledge in MLLMs</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/28/paper-sensebench-a-benchmark-for-remote-sensing-low-level-visual-perception-and-description-in-large-vision-language-models/" title="Paper精读｜SenseBench: A Benchmark for Remote Sensing Low-Level Visual Perception and Description in Large Vision-Language Models"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SenseBench: A Benchmark for Remote Sensing Low-Level Visual Perception and Description in Large Vision-Language Models</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/26/paper-recursive-collective-intelligence-emergence-on-an-equal-budget-ladder-in-multi-agent-llm-systems/" title="Paper精读｜Recursive Collective Intelligence: Emergence on an Equal-Budget Ladder in Multi-Agent LLM Systems"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Recursive Collective Intelligence: Emergence on an Equal-Budget Ladder in Multi-Agent LLM Systems</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/26/paper-robouniverse-10k-toward-the-scaling-era-of-agentic-robotics-via-real-to-sim-environments/" title="Paper精读｜RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜RoboUniverse-10K: Toward the Scaling Era of Agentic Robotics via Real-to-Sim Environments</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/19/paper-seta-scaling-environments-for-terminal-agents/" title="Paper精读｜SETA: Scaling Environments for Terminal Agents"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SETA: Scaling Environments for Terminal Agents</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/12/paper-swe-bench-promax-benchmarking-agents-on-large-scale-multilingual-code-refactoring/" title="Paper精读｜SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/11/paper-tencent-workbuddy-bench-a-multi-domain-coding-agent-benchmark-with-contamination-resistant-task-construction/" title="Paper精读｜Tencent WorkBuddy Bench: A Multi-Domain Coding-Agent Benchmark with Contamination-Resistant Task Construction"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Tencent WorkBuddy Bench: A Multi-Domain Coding-Agent Benchmark with Contamination-Resistant Task Construction</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/10/paper-llm-as-a-verifier-a-general-purpose-verification-framework/" title="Paper精读｜LLM-as-a-Verifier: A General-Purpose Verification Framework"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜LLM-as-a-Verifier: A General-Purpose Verification Framework</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/06/22/paper-current-world-models-lack-a-persistent-state-core/" title="Paper精读｜Current World Models Lack a Persistent State Core"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Current World Models Lack a Persistent State Core</span>
+        </a>
+      
+    
+  </div>
+
+        
+      </div>
+    </div>
+  
+        
+      </div>
+    </div>
+  
+</div>
+
+
+  </aside>
+
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Paper精读｜AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <div class="paper-reading">
+<nav class="post-breadcrumb" aria-label="文章位置">
+      <a href="&#x2F;">首页</a>
+      <span class="bc-sep">/</span>
+      <a href="&#x2F;#cat&#x3D;papers">论文精读</a>
+      <span class="bc-sep">/</span>
+      <a class="bc-current" href="&#x2F;#cat&#x3D;evaluation">评测与验证</a>
+      <span class="bc-kind is-paper">论文精读</span>
+    </nav>
+<h1 id="paper精读autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems"><a class="markdownIt-Anchor" href="#paper精读autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems"></a> Paper精读｜AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?</h1>
+
+<div class="callout" data-callout="abstract">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">一句话结论</div>
+</div>
+<div class="callout-content"><p>把评测对象从「模型自己答对没有」换成「模型能不能在固定算力预算内造出一个可部署的视觉系统」：<span class="mark-number">46 道</span>来自 <span class="mark-number">77 个</span>公开数据集、覆盖 6 个领域的应用级 CV 题，四款前沿模型在独立 agent 与「专家规划 + 固定实现者」两种设置下平均追平人类专家参考（人类 67.4，模型 68.5–72.8，纯 coding agent 50.7），且排名随设置反转（Fable 独立 72.1 第一，Neon 专家 72.8 第一）；把实现外包，平均分 68.9→69.5 而每次运行成本降 <span class="mark-number">59%</span>。<span class="mark-strong">前沿模型不是替代专用视觉模型，而是自动造出更好的专用视觉模型</span>。</p>
+</div></div>
+<details class="callout" data-callout="cite" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-quote"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+</div>
+<div class="callout-title-inner">论文信息（点开折叠）</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ul>
+<li><strong>论文标题</strong>：AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?</li>
+<li><strong>arXiv</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.29408">https://arxiv.org/abs/2612.29408</a>（v1，2026-12-17）</li>
+<li><strong>项目页</strong>：<a target="_blank" rel="noopener" href="https://mbzuai-oryx.github.io/autocv-bench">https://mbzuai-oryx.github.io/autocv-bench</a></li>
+<li><strong>代码</strong>：<a target="_blank" rel="noopener" href="https://github.com/mbzuai-oryx/autocv-bench">https://github.com/mbzuai-oryx/autocv-bench</a></li>
+<li><strong>作者</strong>：Hanoona Rasheed, Mohammed Irfan Kurpath, Mohamed Atef Abouelhadid 等 15 人</li>
+<li><strong>机构</strong>：MBZUAI / University of Central Florida / University of California, Merced / Apertix</li>
+<li><strong>日期</strong>：2026-12-17</li>
+<li><strong>阅读范围</strong>：全文 §1–§7 + Table 1–2 + Figure 1–5（17 页，无附录）；arXiv HTML 版缺 Figure 1 位图且图号前移一位，本笔记按 PDF 编号</li>
+<li><strong>前作</strong>：Hard Vision, Easy Vision（同作者，arXiv 2609.35718）</li>
+</ul>
+</div></details><hr />
+<h2 id="1️⃣-论文想解决什么问题"><a class="markdownIt-Anchor" href="#1️⃣-论文想解决什么问题"></a> 1️⃣ 论文想解决什么问题</h2>
+<p>这一节回答：把前沿多模态模型当「视觉预测器」用，它卡在哪一步，为什么现有 benchmark 量不出来。</p>
+<p>前沿模型当 predictor，失败在「直接输出」这一步。论文先引同作者的前作 <span class="mark-entity">Hard Vision, Easy Vision</span>（arXiv 2609.35718）：语义理解强，但在需要度量精度的任务（密集预测、专业成像、精准定位）上不可靠，按查询计费规模化后单查询成本最高到 <span class="mark-number">13×</span>（Figure 1a）。拿一张数百个细胞的显微图说事：模型自己数大概率错，但它看得出检测器在细胞粘连处把两个细胞并成了一个——同一眼，当 predictor 用是错题，当 engineer 用就是改检测器的线索。</p>
+<p>现有修补不够，有两层原因。visual programming、thinking-with-images 这类测试时方法只在推理时调裁剪、缩放、冻结工具，不会训练、改写、交付一个能独立运行的 pipeline；MLE-bench、MLAgentBench、RE-Bench、MLGym 这类自主 ML benchmark 只看一个端到端分数。论文给的反例很具体：agent 可能选对了检测器家族，却 resize 到小目标消失；也可能把预算全花在调训练代码上。最接近的解耦评测 Si 等人 [88] 用固定实现者把 research ideation 和 GPU 执行分开，但对象是 LLM 训练代码库，不是异构 CV 题；MLE-bench 含图像任务，但基本是标准监督 RGB 划分，没有面向实际视觉瓶颈的分类学。</p>
+<p>所以它要答两个问题：前沿模型能不能在给定任务说明、数据与固定预算下，自己设计、训练、调试、交付一个可部署的视觉系统？成绩里有多少来自 CV 专业判断、多少来自写代码实现？<span class="mark-strong">只报一个总分，第二个问题就答不出来</span>——这就是 46 道题每道都带建模方式标签、挑战标签与两套设置的原因（§3–§4）。</p>
+<hr />
+<h2 id="2️⃣-核心洞察"><a class="markdownIt-Anchor" href="#2️⃣-核心洞察"></a> 2️⃣ 核心洞察</h2>
+
+<div class="callout" data-callout="important">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+</div>
+<div class="callout-title-inner">三条核心洞察</div>
+</div>
+<div class="callout-content"><p></p>
+<ol>
+<li><strong>评测单位从「一次预测」换成「一次交付的 pipeline」</strong>：模型拿 task spec、train/val 与固定预算，交出一个独立运行的专用视觉系统（微调检测器、自定义表征头、多阶段 pipeline，Figure 1c），开发成本摊到以后每一次推理。对应 §3 题集与 §4 两套设置。</li>
+<li><strong>把「科学判断」与「工程实现」拆开，排名会翻转</strong>：独立 agent 用 OpenHands 全包；CV Expert 只做规划与解读，实现交给固定实现者。四模型平均 68.9→69.5、成本 −59%，但 Fable 72.1→70.2、Neon 71.2→72.8。对应 §5.2 与 Figure 5(a)。</li>
+<li><strong>选对方法家族不难，用对才难；模型自己的眼睛仍有用</strong>：75% 的低分 run 已选对 specialist 家族；85% 的题带 shift，只有约 13% 的 run 做显式适配。拉开差距的是问题改写、任务适配表征、空间分解、保住关键视觉信息四个决策；模型同时用视觉当 oracle 查数据、审预测、看 mask 再改代码（Figure 5b/c）。对应 §6.3–§6.4。</li>
+</ol>
+</div></div>
+<div class="callout" data-callout="ed-quote">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">立场</div>
+</div>
+<div class="callout-content"><p>把模型当工程师，不只是换了个用法：评测对象从「答得对不对」变成了「能不能交付一个能独立跑的资产」。这句话决定了后面所有设计——固定预算、隐藏测试集、两套角色。</p>
+</div></div><p>三条各有实证：第一条对应 46 题 × 4 模型 × 2 设置的分（Table 1）；第二条对应 <span class="mark-number">70.2 vs 72.8</span> 的排名反转与 Figure 5(a) 的能力分解；第三条对应 Figure 4 的挑战排序与 Figure 5(b)© 的行为统计。贯穿全文的显微细胞计数例子，会在 §3 的「问题改写」与 §4 的结果里再出现。</p>
+<p><img src="/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_db33d7dc02087b7cb67bd3bdb5b5620bc0a81b3596114b9e497378aef181241a.png" srcset="/img/loading.gif" lazyload alt="Figure 1: 从直接视觉推理到自主计算机视觉工程" /></p>
+<p><em>图注：Figure 1（PDF 第 1 页）。(a) 模型当 predictor：查询图 → 预测，语义理解好但密集精确任务差，单查询成本最高 13×；(b) 模型当 engineer：固定预算下 Independent CV Agent 或 CV Expert 规划、实现、执行、解读，底部是 visual oracle 三步骤；© 交付可部署专用系统。</em></p>
+<hr />
+<h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
+<p>这一节拆五件事：题目集怎么分类、建模方式怎么分、题怎么造、两套设置怎么评、预算与分数怎么算。</p>
+<h3 id="组件1题目集与四维覆盖31"><a class="markdownIt-Anchor" href="#组件1题目集与四维覆盖31"></a> 组件1：题目集与四维覆盖（§3.1）</h3>
+<p><strong>是什么。</strong> <span class="mark-entity">AutoCV-Bench</span> 是 46 道应用级 CV 题，取自 <span class="mark-number">77 个</span>公开数据集；每题带任务说明、train/val 划分、主指标、人类专家参考解和固定算力预算。19 题合并两个以上数据集，40 题有标注训练数据，6 题考零样本泛化。</p>
+<p><strong>为什么需要。</strong> 只报总分看不出失败出在哪，所以每题沿四个维度打标（Figure 2 的四个面板）：</p>
+<ul>
+<li>8 个主 CV 任务类：细粒度分类、检索与重识别、OCR 与视觉推理、检测与定位、计数与占用、密集分割与修复、变化检测、视频跟踪与时序。72% 的题跨 ≥2 类（平均 2.1）；细粒度分类当主任务只占 11%，当子能力出现在 59% 的题里。</li>
+<li>6 个应用领域：工业与物流 24%、生态与农业 17%、商业与日常 17%、医疗 15%、地球观测 13%、城市移动 13%。</li>
+<li>视觉输入：74% 超出 RGB 静图——静图 26%、视频 17%、多图/参考引导 15%、医学与专用传感器 17%、航拍 13%、多时相卫星 11%。</li>
+<li>实际挑战：感知 96%、监督 96%、分布偏移 85%（30% 叠加多种 shift），78% 的题同时跨三类。</li>
+</ul>
+<p><strong>怎么做。</strong> 逐题标注八个任务类（可多标）、六个应用领域、输入类型（可按视觉模态多标）与三类挑战（12 个细项，可多标）；上面的百分比就是这些标注的统计。</p>
+<p><strong>代价。</strong> 多标签百分比不能相加，也不是难度分布；46 题往下切到细格（某类只有 3–7 题）时统计噪音很大——论文自己在 Figure 4 用中位数而不是均值来对抗小样本。</p>
+<p><img src="/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_76d329c3e97993471f418b2c800f9adabed23c21713c9d363369ac62c54749ab.png" srcset="/img/loading.gif" lazyload alt="Figure 2: AutoCV-Bench 的四维覆盖" /></p>
+<p><em>图注：Figure 2（PDF 第 3 页）。(a) 6 个应用领域；(b) 8 个主任务类；© 6 类视觉输入；(d) 感知/监督/分布偏移三层挑战的 12 个细项。百分比按 46 题多标签统计。</em></p>
+<h3 id="组件2建模方式五分类32"><a class="markdownIt-Anchor" href="#组件2建模方式五分类32"></a> 组件2：建模方式五分类（§3.2）</h3>
+<p><strong>是什么。</strong> 按「需要什么建模动作」分 3 族 5 类：单模型适配（SMA，33%）拆成 SMA-Std（验证集能代表测试）与 SMA-Shift（验证集不反映测试期分布偏移）；自定义模型/表征设计（CMD，26%）；多模型 pipeline（MMP，41%）拆成 MMP-Free（只拼冻结专家）与 MMP-Train（一级或多级要训练，上游一改下游输入跟着变）。Table 1 的题数分布是 <span class="mark-number">7 / 8 / 12 / 7 / 12</span>。</p>
+<p><strong>为什么需要。</strong> 它是全文归因的主轴：Figure 3 的五组均值就是按这五类算的。不拆的话，「模型不会选模型」和「模型不会训多级 pipeline」会混成一句「模型还不够强」。</p>
+<p><strong>怎么做。</strong> 判据来自失败模式：SMA 看「选一个预训练模型再适配」是否够用；CMD 看标准形式是否漏掉要建模的关系（空间、时间、视角）或要保留的结构；MMP 看最终输出是否依赖串起来的子任务、错误会不会跨级传播。</p>
+<p><strong>代价。</strong> 标签是出题人主观归类（作者标注 + 三位审稿人复核），没有报告标注者一致性；SMA-Shift 的定义本身就是「验证集不反映测试」，把带 shift 的题预设归到了这一组，「SMA-Shift 最难」的结论因此带一点循环。</p>
+<h3 id="组件3题目构造流水线85-4633"><a class="markdownIt-Anchor" href="#组件3题目构造流水线85-4633"></a> 组件3：题目构造流水线（85 → 46）（§3.3）</h3>
+<p><strong>是什么。</strong> 从 <span class="mark-number">85</span> 个真实应用出发，四阶段筛到 46：(i) 应用识别与形式化；(ii) 初步实验与改写；(iii) 人类参考解开发；(iv) 独立复核。</p>
+<p><strong>为什么需要。</strong> 要让「标准套路一把过」的题进不来。</p>
+<p><strong>怎么做。</strong> 先用 coding agent 做初步实验：标准做法就能解的题删掉，或者改写成更难的监督、分布、算力约束。然后十位 AI/CV 硕士或博士研究者每题用 <span class="mark-number">1–3 天</span> 做参考解——查现有方法与预训练模型、试不同策略、按实验结果迭代，每人留一份含尝试、中间结果、失败模式、决策与 GPU 时间的 trace。三位审稿人检查 trace，剔除或退回「几乎不用探索」的题，再精修题面、指标、划分与参考解。</p>
+<p><strong>代价。</strong> 人类参考是「十位研究生的 1–3 天」而不是领域专家；没报告参考解之间的差异与复现次数。参考解同样用公开数据与公开预训练模型，所以不是「人类从零做」的基线。</p>
+<h3 id="组件4两套评测设置4"><a class="markdownIt-Anchor" href="#组件4两套评测设置4"></a> 组件4：两套评测设置（§4）</h3>
+<p><strong>是什么。</strong> Independent CV Agent：一个只由被测模型驱动的 <span class="mark-entity">OpenHands</span> agent（无辅助 LLM），从数据查看到交付全包。CV Expert：被测模型只做 planner（拿任务说明、初始样例图、验证报告），实现固定交给 Claude Code + <span class="mark-entity">Claude Sonnet 5.5</span>（high effort），只许文件操作与 Bash，网页搜索、MCP、memory、subagent 全关，并且只照 planner 的指令做、不主动提方法。另有 coding-agent-only 基线：只跑同一个实现者。</p>
+<p><strong>为什么需要。</strong> 一套设置里「会写代码」会盖住「懂 CV」：Fable 独立第一可能只是写码强。固定实现者后，四个 planner 共用同一套执行能力，CV 判断力才被单独拎出来；coding-agent-only 基线的 <span class="mark-number">50.7</span> 分又是「没有 planner 会怎样」的直接对照。</p>
+<p><strong>怎么做。</strong> 四款被测模型：GPT-6 Astra、Claude Fable 5.2、Gemini 4 Neon、Muse Wonder Full；前三 high reasoning effort，Muse xhigh 以对齐 effort 与成本。每题在隔离沙盒里，只能看 task spec 与 train/val，测试标签隐藏；允许用未在目标数据集上训过的公开预训练模型。</p>
+<p><strong>代价。</strong> 固定实现者只有一位（Claude Sonnet 5.5）：「它对四个 planner 是否同样趁手」没有对照。若某个 planner 的指令风格与它更合拍，CV Expert 的排名变化就无法归因于 CV 判断力；论文也没做换实现者的鲁棒性检验。</p>
+<h3 id="组件5预算与统一分数4"><a class="markdownIt-Anchor" href="#组件5预算与统一分数4"></a> 组件5：预算与统一分数（§4）</h3>
+<p><strong>是什么。</strong> 三档预算：R1（1 GPU × 4 h）、R2（2 GPU × 8 h）、R3（4 GPU × 8 h），按算力需求分；之后 30 分钟交付窗口，再离线测测试集（原文说「under the same budget as the human reference」）。每题用领域标准主指标，共 <span class="mark-number">40 个指标、13 个族</span>；跨题聚合用 0–100 的统一分 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mn>100</mn></msub></mrow><annotation encoding="application/x-tex">s_{100}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。开发成本按所有调用的 token 用量折算成美元。</p>
+<p><strong>为什么需要。</strong> 不同题的主指标不可比（AP、IoU、HOTA、F1 等），没有统一分就问不了组均值；预算让「造系统」接近真实部署，也把无限试错的成本关掉。</p>
+<p><strong>代价。</strong> <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mn>100</mn></msub></mrow><annotation encoding="application/x-tex">s_{100}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的映射函数正文没给（「映射到同一尺度」一句话），等权聚合没有理由可查，别人无法复算总分；预算里「与人类参考相同」只写在离线测试那一句，人类开发是 1–3 天、模型开发 4–8 小时，两把尺子没对齐。</p>
+<h3 id="关键公式与口径"><a class="markdownIt-Anchor" href="#关键公式与口径"></a> 关键公式与口径</h3>
+<p>原文只在正文给了文字定义，这里把三个口径写成式子，方便核对。</p>
+<p><strong>统一分与均分。</strong> 对第 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.65952em;vertical-align:0em;"></span><span class="mord mathdefault">i</span></span></span></span> 道题，主指标 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>m</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">m_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">m</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 经映射 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>g</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">g_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 变成 0–100 的越高越好分：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><msubsup><mi>s</mi><mn>100</mn><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msubsup><mo>=</mo><msub><mi>g</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>m</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>∈</mo><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>100</mn><mo stretchy="false">]</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>s</mi><mo>ˉ</mo></mover><mn>100</mn></msub><mo>=</mo><mfrac><mn>1</mn><mn>46</mn></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mn>46</mn></munderover><msubsup><mi>s</mi><mn>100</mn><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msubsup></mrow><annotation encoding="application/x-tex">s_{100}^{(i)} = g_i(m_i) \in [0,100],\qquad \bar{s}_{100} = \frac{1}{46}\sum_{i=1}^{46} s_{100}^{(i)}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.311108em;vertical-align:-0.266308em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0448em;"><span style="top:-2.433692em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span><span style="top:-3.2198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathdefault mtight">i</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.266308em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">m</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">1</span><span class="mord">0</span><span class="mord">0</span><span class="mclose">]</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace" style="margin-right:2em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.56778em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathdefault">s</span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.19444em;">ˉ</span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:3.0787820000000004em;vertical-align:-1.277669em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.32144em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">4</span><span class="mord">6</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8011130000000004em;"><span style="top:-1.872331em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">i</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.050005em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3000050000000005em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">4</span><span class="mord mtight">6</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.277669em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0448em;"><span style="top:-2.433692em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span><span style="top:-3.2198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathdefault mtight">i</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.266308em;"><span></span></span></span></span></span></span></span></span></span></span></p>
+<blockquote>
+<p>人话：46 个不可比的指标各自压到 0–100，再等权平均；每题映射成什么样，正文没披露。</p>
+</blockquote>
+<p><strong>相对人类参考的组均值。</strong> Figure 3 的百分比是组内统一分均值除以人类参考的统一分均值：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mtext>rel</mtext><mi>g</mi></msub><mo>=</mo><mn>100</mn><mo>×</mo><mfrac><mrow><msub><mi mathvariant="normal">mean</mi><mo>⁡</mo><mrow><mi>i</mi><mo>∈</mo><mi>g</mi></mrow></msub><msubsup><mi>s</mi><mn>100</mn><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext>model</mtext></mrow></msubsup></mrow><mrow><msub><mi mathvariant="normal">mean</mi><mo>⁡</mo><mrow><mi>i</mi><mo>∈</mo><mi>g</mi></mrow></msub><msubsup><mi>s</mi><mn>100</mn><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext>human</mtext></mrow></msubsup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{rel}_g = 100 \times \frac{\operatorname{mean}_{i \in g} s_{100}^{(i), \text{model}}}{\operatorname{mean}_{i \in g} s_{100}^{(i), \text{human}}}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.980548em;vertical-align:-0.286108em;"></span><span class="mord"><span class="mord text"><span class="mord">rel</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.15139200000000003em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03588em;">g</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">1</span><span class="mord">0</span><span class="mord">0</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:2.9427079999999997em;vertical-align:-1.2209079999999999em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.7218em;"><span style="top:-2.11em;"><span class="pstrut" style="height:3.0448em;"></span><span class="mord"><span class="mop"><span class="mop"><span class="mord mathrm">m</span><span class="mord mathrm">e</span><span class="mord mathrm">a</span><span class="mord mathrm">n</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.311664em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">i</span><span class="mrel mtight">∈</span><span class="mord mathdefault mtight" style="margin-right:0.03588em;">g</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0448em;"><span style="top:-2.433692em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span><span style="top:-3.2198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathdefault mtight">i</span><span class="mclose mtight">)</span><span class="mpunct mtight">,</span><span class="mord text mtight"><span class="mord mtight">human</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.266308em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.2748em;"><span class="pstrut" style="height:3.0448em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.7218em;"><span class="pstrut" style="height:3.0448em;"></span><span class="mord"><span class="mop"><span class="mop"><span class="mord mathrm">m</span><span class="mord mathrm">e</span><span class="mord mathrm">a</span><span class="mord mathrm">n</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.311664em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">i</span><span class="mrel mtight">∈</span><span class="mord mathdefault mtight" style="margin-right:0.03588em;">g</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0448em;"><span style="top:-2.433692em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span><span style="top:-3.2198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathdefault mtight">i</span><span class="mclose mtight">)</span><span class="mpunct mtight">,</span><span class="mord text mtight"><span class="mord mtight">model</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.26630799999999993em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2209079999999999em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></p>
+<blockquote>
+<p>人话：人类参考在同一组题上设成 100%，模型组均值有没有超过参考一眼可见；121.3% 到 85.7% 这组数字就是这么读的。</p>
+</blockquote>
+<p><strong>成本降幅。</strong> Table 2 的 Δ 是每次运行成本相对独立设置的百分比变化：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Δ</mi><mo>=</mo><mfrac><mrow><msub><mi>C</mi><mtext>Expert</mtext></msub><mo>−</mo><msub><mi>C</mi><mtext>Agent</mtext></msub></mrow><msub><mi>C</mi><mtext>Agent</mtext></msub></mfrac></mrow><annotation encoding="application/x-tex">\Delta = \frac{C_{\text{Expert}} - C_{\text{Agent}}}{C_{\text{Agent}}}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Δ</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:2.332438em;vertical-align:-0.972108em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.36033em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathdefault" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.328331em;"><span style="top:-2.5500000000000003em;margin-left:-0.07153em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">Agent</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathdefault" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.328331em;"><span style="top:-2.5500000000000003em;margin-left:-0.07153em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">Expert</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.328331em;"><span style="top:-2.5500000000000003em;margin-left:-0.07153em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">Agent</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.972108em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></p>
+<blockquote>
+<p>人话：四模型平均每 run 从 16.19 美元降到 6.59 美元，Δ = −59%；这是按美元算的，和摘要里说的「token cost」是同一个 token 用量的折算。</p>
+</blockquote>
+<h3 id="组件之间怎么连"><a class="markdownIt-Anchor" href="#组件之间怎么连"></a> 组件之间怎么连</h3>
+<p>一道题从进来到出分：task spec + train/val（+ 初始样例图）→ agent 在沙盒里探索、选型、训练、调试、交付 → 30 分钟内交 artifact → 离线测试集同预算推理 → 主指标 → <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mn>100</mn></msub></mrow><annotation encoding="application/x-tex">s_{100}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。同题在两套设置下各跑一次：独立设置里「规划、实现、执行、解读」都是同一模型；CV Expert 里只有规划与解读是它，实现与执行走固定实现者。拿到 46 题 × 4 模型 × 2 设置的分后，论文按三个切面拆：建模方式（Figure 3）、实际挑战（Figure 4）、能力与行为（Figure 5）。</p>
+<hr />
+<h2 id="4️⃣-实验部分怎么读"><a class="markdownIt-Anchor" href="#4️⃣-实验部分怎么读"></a> 4️⃣ 实验部分怎么读</h2>
+<h3 id="实验设置"><a class="markdownIt-Anchor" href="#实验设置"></a> 实验设置</h3>
+<p>46 题 × 4 模型 × 2 设置，另有人类参考（每题一位）与 coding-agent-only 基线。模型、推理强度、R1–R3 预算与 30 分钟交付窗口见上。<strong>种子、重复次数、方差均未报告</strong>（每题每设置看起来只跑一次），下文所有数字都是未说明次数的观测值。</p>
+<h3 id="核心结果"><a class="markdownIt-Anchor" href="#核心结果"></a> 核心结果</h3>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>设置</th>
+<th>模型</th>
+<th style="text-align:right">平均 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mn>100</mn></msub></mrow><annotation encoding="application/x-tex">s_{100}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></th>
+<th style="text-align:right">相对人类</th>
+<th style="text-align:right">每 run 成本（美元）</th>
+<th style="text-align:right">超时率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>—</td>
+<td>人类参考</td>
+<td style="text-align:right">67.4</td>
+<td style="text-align:right">100%</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td>—</td>
+<td>coding agent 基线</td>
+<td style="text-align:right">50.7</td>
+<td style="text-align:right">75.2%</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td>Independent CV Agent</td>
+<td>GPT-6 Astra</td>
+<td style="text-align:right">68.5</td>
+<td style="text-align:right">101.6%</td>
+<td style="text-align:right">22.61</td>
+<td style="text-align:right">2%</td>
+</tr>
+<tr>
+<td>Independent CV Agent</td>
+<td>Claude Fable 5.2</td>
+<td style="text-align:right"><strong>72.1</strong></td>
+<td style="text-align:right">107.0%</td>
+<td style="text-align:right">22.78</td>
+<td style="text-align:right">0%</td>
+</tr>
+<tr>
+<td>Independent CV Agent</td>
+<td>Gemini 4 Neon</td>
+<td style="text-align:right">71.2</td>
+<td style="text-align:right">105.6%</td>
+<td style="text-align:right">11.22</td>
+<td style="text-align:right">48%</td>
+</tr>
+<tr>
+<td>Independent CV Agent</td>
+<td>Muse Wonder Full</td>
+<td style="text-align:right">64.0</td>
+<td style="text-align:right">95.0%</td>
+<td style="text-align:right">8.16</td>
+<td style="text-align:right">2%</td>
+</tr>
+<tr>
+<td>Independent（四模型平均）</td>
+<td>—</td>
+<td style="text-align:right">68.9</td>
+<td style="text-align:right">102.2%</td>
+<td style="text-align:right">16.19</td>
+<td style="text-align:right">13%</td>
+</tr>
+<tr>
+<td>CV Expert</td>
+<td>GPT-6 Astra</td>
+<td style="text-align:right">68.5</td>
+<td style="text-align:right">101.6%</td>
+<td style="text-align:right">7.65</td>
+<td style="text-align:right">0%</td>
+</tr>
+<tr>
+<td>CV Expert</td>
+<td>Claude Fable 5.2</td>
+<td style="text-align:right">70.2</td>
+<td style="text-align:right">104.2%</td>
+<td style="text-align:right">6.33</td>
+<td style="text-align:right">0%</td>
+</tr>
+<tr>
+<td>CV Expert</td>
+<td>Gemini 4 Neon</td>
+<td style="text-align:right"><strong>72.8</strong></td>
+<td style="text-align:right">108.0%</td>
+<td style="text-align:right">8.57</td>
+<td style="text-align:right">11%</td>
+</tr>
+<tr>
+<td>CV Expert</td>
+<td>Muse Wonder Full</td>
+<td style="text-align:right">66.5</td>
+<td style="text-align:right">98.7%</td>
+<td style="text-align:right">3.81</td>
+<td style="text-align:right">0%</td>
+</tr>
+<tr>
+<td>CV Expert（四模型平均）</td>
+<td>—</td>
+<td style="text-align:right">69.5</td>
+<td style="text-align:right">103.1%</td>
+<td style="text-align:right">6.59</td>
+<td style="text-align:right">3%</td>
+</tr>
+</tbody>
+</table></div>
+<p>「相对人类」一列是分析者按 67.4 换算；其余数字来自 Table 1、Table 2；超时率对应 Table 2 的 Timeout 列。</p>
+<p>四款模型两套设置的均值在 64.0–72.8 之间（人类参考 67.4 的 95.0%–108.0%），看着「刚好追平」；逐题看是两头拉开的：按 Table 1 原生指标逐题比（分析者统计），46 题里 <span class="mark-number">42 题</span>的最优模型高于人类参考，<span class="mark-number">3 题</span>低于，1 题打平。几个例子：</p>
+<ul>
+<li>Queue length estimation（SMA-Std，Acc.）：人类 87.0，coding agent 10.4，独立设置 Astra 91.5 / Fable 94.6 / Neon 96.1 / Muse 87.9，专家设置 Neon 92.4。同一道题上「会不会写这个系统」差出 80 多个点。</li>
+<li>Parking occupancy detection（SMA-Shift，AP）：人类 81.1，coding 9.18，独立最好 <span class="mark-number">36.7</span>（Fable），专家最好 32.5（Neon）。人与模型落差最大的一题，也是隐藏 shift 的典型。</li>
+<li>6D object pose estimation（MMP-Free，AR）：人类 27.6，coding 1.00，独立最好 81.6（Fable），专家最好 82.2（Neon）——同一题上模型把人类参考甩开 54 个点，「人类参考」在个别题上并不是上限。</li>
+</ul>
+
+<div class="callout" data-callout="ed-warning">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">平均分的陷阱</div>
+</div>
+<div class="callout-content"><p>46 题里 42 题模型过人类参考、3 题落后、1 题打平——「平均追平」不是「逐题追平」。真正拖后腿的是 parking occupancy（81.1 vs 36.7）这类带 shift 的题；均值同时被这类大额落后与 6D pose 这类 54 个点的大额领先拉扯。</p>
+</div></div><h3 id="按建模方式看难度"><a class="markdownIt-Anchor" href="#按建模方式看难度"></a> 按建模方式看难度</h3>
+<p>Figure 3 把五种建模方式各自算成「占人类参考的百分比」（CV Expert）：MMP-Free <span class="mark-number">121.3%</span>、CMD 108.8%、SMA-Std 104.9%、MMP-Train 98.7%、SMA-Shift <span class="mark-number">85.7%</span>。<span class="mark-strong">Training-free 拼装与自定义表征是强项；一旦要训练多级 pipeline 或面对隐藏 shift，就掉到人类参考以下</span>。SMA-Shift 里没有模型达到人类参考，Neon 最接近（91.9%，其余三款 79.5–86.3%）。</p>
+<p><img src="/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_e373d203743c4ec304705fb69cdc1ea5b46ee8c50c45a0580eaa9e69f608288d.png" srcset="/img/loading.gif" lazyload alt="Figure 3: 按建模方式分组的性能（占人类参考的百分比）" /></p>
+<p><em>图注：Figure 3（PDF 第 8 页）。五组从左到右按「易到难」排；柱为四个模型在两种设置下的得分（% of human reference），橙色虚线为 100% 人类参考。</em></p>
+<h3 id="按实际挑战看瓶颈"><a class="markdownIt-Anchor" href="#按实际挑战看瓶颈"></a> 按实际挑战看瓶颈</h3>
+<p>Figure 4 把 11 类挑战按中位得分排开：well-handled 一侧是开放集与未见、严格 training-free、新类别、标签稀缺、未见个体；持续瓶颈一侧是噪声标签、域偏移、类别不平衡、细粒度相似、小目标低对比、时序建模。两个机制解释：85% 的题在分布偏移下评测，但只有约 <span class="mark-number">13%</span> 的 run 做了显式的 domain/test-time adaptation，多数默认走监督 fine-tune；挑战叠加时性能单调下滑，论文举的例子是一道题同时叠加 9 个挑战时掉得最狠。CV Expert 设置里，Neon 在 6 类挑战上全部提升，是唯一在噪声标签下超过人类参考的模型；Fable 在 6 类上全部回落。</p>
+<p><img src="/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_d7f7a8e8c3dfb8ed2d699ab0fb2c822a299c611399c574bfcb39c6537b22784e.png" srcset="/img/loading.gif" lazyload alt="Figure 4: 按实际挑战的中位性能" /></p>
+<p><em>图注：Figure 4（PDF 第 9 页）。左为 well-handled 五类，右为 challenging 六类；圆圈是 Independent、箭头端是 CV Expert，虚线为 100% 人类参考。</em></p>
+<h3 id="方法论决策与模型策略"><a class="markdownIt-Anchor" href="#方法论决策与模型策略"></a> 方法论决策与模型策略</h3>
+<p>75% 的低分 run 已经选对 specialist 家族，所以「知不知道用什么」不是主要瓶颈；论文把差距归到四个决策：问题改写（如用模板对比做缺陷检测）、任务适配的视觉表征（局部 vs 全局、像素 vs 框级、时序 vs 单帧）、空间分解（切块/裁剪 vs 保留背景）、保住关键视觉信息（原生分辨率、物理尺度、成像不变量，避免过度下采样与不合适的增广）。四款模型的画像也不同：</p>
+<ul>
+<li>Neon（Kaggle Grandmaster）：先查数据；78% 的 run 新增了模型家族；用跨家族 ensemble、分组交叉验证、TTA；CV Expert 最高。</li>
+<li>Astra（Single-Model Minimalist）：一条式子反复打磨，规划轮数最多，但 53% 的 run 不离开初始家族，少用 ensemble/CV——CMD 受益，SMA-Shift 的鲁棒性吃亏。</li>
+<li>Fable（Fast Pragmatist）：YOLO、ConvNeXt 这类成熟架构，第 1 轮就上基线，66% 的 run 不离开初始家族，轮数最少、最早完成——独立设置最强，专家设置里因为早停而少拿迭代收益。</li>
+<li>Muse（Budget-Conscious Standardizer）：最低成本、常规 backbone；SMA-Std、CMD 上还行，MMP-Train 与 SMA-Shift 掉队。</li>
+</ul>
+<h3 id="代理能力与视觉-oracle"><a class="markdownIt-Anchor" href="#代理能力与视觉-oracle"></a> 代理能力与视觉 oracle</h3>
+<p>Figure 5(a) 把能力拆成 CV Scientist（problem diagnosis、experimental rigor）与 Systems Engineer（coding &amp; debugging、pacing/engagement）。CV Expert 下 Neon 的 diagnosis 95、rigor 94，Fable 只有 65/66，Astra 82/91，Muse 76/72；独立设置下的 coding &amp; debugging 是 Neon 51、Astra 83、Fable 85、Muse 88，pacing 是 Neon 67、Astra 96、Fable 99、Muse 95（CV Expert 的 engagement 为 Neon 90、Muse 88、Astra 86、Fable 83）。排名为什么翻转就有了答案：独立设置下 Neon 被 coding 与 pacing 拖住，专家设置把这两项交给固定实现者，Neon 的诊断与严谨就变成第一。</p>
+<p>Figure 5(b)© 是另一个观察：模型在开发中用「自己的眼睛」当 <span class="mark-entity">visual oracle</span>。独立设置里，Neon <span class="mark-number">85%</span> 的 run 在搭第一个基线前先看数据；Fable 86% 的 run 做 visual oracle audit（把预测、误差叠图、mask 叠到图上）；Astra 与 Fable 分别有 83%、81% 的 run 把视觉发现转成代码动作。用途分四类：数据与域探索、预测诊断、输入与变换精化、标注分析；Neon 以探索为主（55%），Fable 以预测诊断为主（53%）、标注分析最多（15%）。</p>
+<p><img src="/img/autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/img_9290485334fc8f18b0edae024c5abfb0a2328a2cbaac31a31629496a2dc39fe4.png" srcset="/img/loading.gif" lazyload alt="Figure 5: 能力分解与视觉检查行为" /></p>
+<p><em>图注：Figure 5（PDF 第 10 页）。(a) CV Scientist 与 Systems Engineer 两组能力分；(b) 独立设置下三种视觉行为的 run 占比；© 视觉 oracle 四类用途的 episode 分布。</em></p>
+<h3 id="消融与公平性"><a class="markdownIt-Anchor" href="#消融与公平性"></a> 消融与公平性</h3>
+<p>本文没有传统意义上的模块消融，但有四种「受控对照」可用：</p>
+<ol>
+<li><strong>coding-agent-only 基线 vs CV Expert</strong>：同一位实现者，前者自己决定，后者加一个 planner；16–22 分的差距把 CV 专业性（规划）从实现能力里分离出来。</li>
+<li><strong>Independent vs CV Expert</strong>：同一个模型两种角色——排名反转是「规划能力与执行能力不是一回事」的直接证据。</li>
+<li><strong>按建模方式分组的组均值</strong>：SMA-Shift 与 MMP-Train 的洼地是「哪类题最难」的对照。</li>
+<li><strong>预算对齐</strong>：同题同预算、同测试协议、同评测脚本；但人类参考的开发时长（1–3 天）与模型（4–8 h）未对齐，正文也没说明这种差异被怎么抵消。</li>
+</ol>
+<p>没有对齐或没有报告的地方：四模型的 token 单价没列（成本按美元，不是 token 数）；每个设置只跑一次，没有方差；不同模型的 reasoning effort 档位不同（Muse 用 xhigh）；固定实现者一位、未做换实现者的鲁棒性检验。</p>
+<h3 id="训练细节"><a class="markdownIt-Anchor" href="#训练细节"></a> 训练细节</h3>
+<p>这篇论文不训练模型。人类参考是十位研究生每人 1–3 天的探索（未报告 GPU 时间统计）；四个被测模型通过既有模型/API 访问；评测成本按 token 用量折算为美元。每题的 R1/R2/R3 预算分配没有给出逐题列表。</p>
+<hr />
+<h2 id="5️⃣-学术评价"><a class="markdownIt-Anchor" href="#5️⃣-学术评价"></a> 5️⃣ 学术评价</h2>
+<p><strong>优点：</strong></p>
+<ol>
+<li><strong>评测范式换得对</strong>：把「一次问答」换成「一次交付」，并用独立/专家两套设置把「懂 CV」与「会写代码」拆开。它举的两个反例（resize 到小目标消失、预算全花在 debug）说明为什么单一端到端分数不够。</li>
+<li><strong>归因落到可复算的组均值</strong>：Figure 3 的 121.3% 到 85.7% 把「哪里最难」定位到 SMA-Shift 与 MMP-Train，并在正文解释了机制（验证集不反映测试期 shift；上游一改、下游输入就变）。</li>
+<li><strong>「视觉 oracle」不是口号</strong>：Figure 5(b)© 给出 4 个模型 × 3 种行为 × 4 种用途的百分比分布，附了 trace 的定性例子；和「模型直接输出密集预测不准」并不矛盾——它用的是看与审计，不是端到端预测。</li>
+<li><strong>人类参考与三审复核的过程披露</strong>：85 → 46 的四阶段、十位研究者、三审，以及「初筛就用 coding agent 把标准可解题清掉」的设计，解释了题的难度来源。</li>
+</ol>
+<p><strong>局限：</strong></p>
+<ol>
+<li><strong>平均分掩盖逐题分布</strong>：46 题里 42 题模型最优值高于人类参考，3 题低于，1 题打平；「平均追平」被少数大幅领先与三题大幅落后同时抵消，不能读成「逐题达到人类参考」。</li>
+<li><strong><span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mn>100</mn></msub></mrow><annotation encoding="application/x-tex">s_{100}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的映射不可复算</strong>：正文只说「映射到同一尺度」，没给函数或逐题权重；跨指标等权平均（AP 与 count MAE 等权）没有给出理由。</li>
+<li><strong>预算口径含混</strong>：人类参考开发 1–3 天，模型开发 4–8 小时；「offline test evaluation under the same budget as the human reference」只澄清了测试侧，开发侧的公平性没有了结。四模型同题同预算，但 reasoning effort 档位不同（Muse xhigh）。</li>
+<li><strong>没有重复与方差</strong>：每模型每设置看起来只跑一次，种子、重复、方差全未报告；0.5 分这样的平均差（68.9 → 69.5）不足以谈显著性。</li>
+<li><strong>固定实现者只有一位</strong>：CV Expert 的结论依赖 Claude Sonnet 5.5 这个实现者，换实现者的对照缺失；排名反转有多少来自「CV 判断力」、多少来自「与这个实现者的契合度」，本文分不开。</li>
+<li><strong>公开数据集的污染风险未讨论</strong>：77 个数据集全是公开的，正文没有讨论它们进入预训练语料可能带来的记忆或污染；「允许未在目标数据集上训过的公开模型」只是口头约定，无法核验。</li>
+<li><strong>人类参考不是专家参考</strong>：十位研究生、1–3 天、无复现性报告；6D pose 上人类参考 27.6 远低于模型 82.2，说明参考线本身有高有低。</li>
+</ol>
+
+<div class="callout" data-callout="ed-warning">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">最薄弱的一环</div>
+</div>
+<div class="callout-content"><p>固定实现者只有一位：CV Expert 的排名反转建立在「Claude Sonnet 5.5 对四个 planner 一样趁手」这个没被检验的假设上。这个假设一破，两套设置之间的名次差就分不清是 CV 判断力还是与实现者的契合度。</p>
+</div></div><hr />
+<h2 id="6️⃣-局限与可扩展方向"><a class="markdownIt-Anchor" href="#6️⃣-局限与可扩展方向"></a> 6️⃣ 局限与可扩展方向</h2>
+<ol>
+<li><strong>换实现者 / 换 harness 的对照</strong>。假设：CV Expert 的排名反转对实现者身份不敏感。做法：同一批 planner，换第二、第三个实现者与不同 agent 壳重跑。看排名是否稳定、planner 份额是否稳定；若反转消失，「CV 专业判断」的结论要打折。</li>
+<li><strong>重复采样与方差</strong>。假设：0.5 分的平均差由单次噪声造成。做法：同题同设置跑 3–5 次，分层报题级方差与名次分布。看「Neon 专家第一」是否每次都成立；若名次在半数以上 run 里互换，榜单的模型排序应改写成区间。</li>
+<li><strong><span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mn>100</mn></msub></mrow><annotation encoding="application/x-tex">s_{100}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的敏感性分析</strong>。假设：等权映射把个别题的极端值放大。做法：公开 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>g</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">g_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.31166399999999994em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>、逐题权重与 leave-one-out 均值。看排名是否稳定；若换权后名次大幅改变，应把均值换成中位数或分位区间。</li>
+<li><strong>按 shift 类型拆题</strong>。假设：SMA-Shift 的 85.7% 不是个别题造成。做法：给出每题 shift 类型（跨相机、季节、传感器、站点）与逐题得分。看低分是否集中在特定 shift 类型；若分散在各题，「验证集不反映测试」的机制解释仍成立，若集中在 2–3 题就要改写结论。</li>
+<li><strong>污染审计</strong>。假设：公开数据集的样本能被模型记住。做法：对每题做近重复检索或 canary 检测。看是否能在不看答案的情况下识别模型「背过」的题；若检出比例高，该题的零样本与训练结果需要另注。</li>
+</ol>
+<hr />
+<h2 id="7️⃣-最后总结"><a class="markdownIt-Anchor" href="#7️⃣-最后总结"></a> 7️⃣ 最后总结</h2>
+<p>这篇论文最硬的不是「模型追平人类参考」这句话，而是「把评测单位从一次预测换成一次交付」，并顺手把「会写代码」与「懂 CV」拆开：四模型平均只涨 0.5 分，但排名从 Fable 首翻到 Neon 首，成本降 59%。最该盯的数字不是 68.9→69.5，而是 85% 的题带 shift 却只有 13% 的 run 做适配——「知道要用什么模型」早就不是瓶颈，问题表述、表征粒度、空间分解、视觉保真度才是。最该追问的是方法：平均分掩盖逐题分布（42 题过人类参考，3 题不过），<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>s</mi><mn>100</mn></msub></mrow><annotation encoding="application/x-tex">s_{100}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.58056em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight">0</span><span class="mord mtight">0</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的映射与预算口径未披露，固定实现者只试了一位，重复次数没有报告——榜单的排序需要更高的统计分辨率。</p>
+<hr />
+<h2 id="8️⃣-三句速记"><a class="markdownIt-Anchor" href="#8️⃣-三句速记"></a> 8️⃣ 三句速记</h2>
+
+<details class="callout" data-callout="summary" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">点开展开</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ol>
+<li><strong>评测单位变化</strong>：46 道应用级 CV 题（77 个公开数据集，6 域、8 任务类、4 个覆盖维度），模型在固定预算内交付可部署视觉系统；人类参考 67.4、coding agent 50.7、frontier 68.5–72.8。</li>
+<li><strong>拆开推理与实现会翻排名</strong>：独立设置 Fable 72.1 第一，CV Expert 设置 Neon 72.8 第一；四模型平均 68.9→69.5、成本 −59%；16–22 分的 planner 加价对比 coding-agent 基线，说明「懂 CV」能独立贡献。</li>
+<li><strong>选型已不是瓶颈</strong>：75% 的低分 run 已选对 specialist；85% 的题带 shift 但仅约 13% 的 run 做显式适配；问题改写、表征、空间分解、视觉保真度四决策决定成败，模型用视觉 oracle 查数据、审预测、看 mask 来改进 pipeline。</li>
+</ol>
+</div></details>
+</div>
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E8%AF%84%E6%B5%8B%E4%B8%8E%E9%AA%8C%E8%AF%81/" class="category-chain-item">评测与验证</a>
+  
+  
+    <span>></span>
+    
+  <a href="/categories/%E8%AF%84%E6%B5%8B%E4%B8%8E%E9%AA%8C%E8%AF%81/Paper/" class="category-chain-item">Paper</a>
+  
+  
+
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Paper%E7%B2%BE%E8%AF%BB/" class="print-no-link">#Paper精读</a>
+      
+        <a href="/tags/Agent/" class="print-no-link">#Agent</a>
+      
+        <a href="/tags/Benchmark/" class="print-no-link">#Benchmark</a>
+      
+        <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89/" class="print-no-link">#计算机视觉</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Paper精读｜AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?</div>
+      <div>https://yyhchen.github.io/2026/12/19/paper-autocv-bench-can-frontier-models-autonomously-solve-computer-vision-problems/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>yhchen</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月19日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/18/paper-action-native-robot-reasoning-control/" title="Paper精读｜π1: Action-Native Pre-Training for Long-Horizon Reasoning and Dexterous Control">
+                        <span class="hidden-mobile">Paper精读｜π1: Action-Native Pre-Training for Long-Horizon Reasoning and Dexterous Control</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+    <div id="giscus" class="giscus"></div>
+    <script type="text/javascript">
+      Fluid.utils.loadComments('#giscus', function() {
+        var options = {"repo":"yyhchen/yyhchen.github.io","repo-id":"R_kgDOOM2UlQ","category":"Announcements","category-id":"DIC_kwDOOM2Ulc4DMOTk","theme-light":"light","theme-dark":"transparent_dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN","strict":0,"loading":"lazy"};
+        var attributes = {};
+        for (let option in options) {
+          if (!option.startsWith('theme-')) {
+            var key = option.startsWith('data-') ? option : 'data-' + option;
+            attributes[key] = options[option];
+          }
+        }
+        var light = 'light';
+        var dark = 'transparent_dark';
+        window.GiscusThemeLight = light;
+        window.GiscusThemeDark = dark;
+        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
+        for (let attribute in attributes) {
+          var value = attributes[attribute];
+          if (value === undefined || value === null || value === '') {
+            delete attributes[attribute];
+          }
+        }
+        var s = document.createElement('script');
+        s.setAttribute('src', 'https://giscus.app/client.js');
+        s.setAttribute('crossorigin', 'anonymous');
+        for (let attribute in attributes) {
+          s.setAttribute(attribute, attributes[attribute]);
+        }
+        var ss = document.getElementsByTagName('script');
+        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
+        e.parentNode.insertBefore(s, e.nextSibling);
+      });
+    </script>
+    <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://yyhchen.github.io/" target="_blank" rel="nofollow noopener"><span>yhchen design</span></a> <i class="iconfont icon-code"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>based Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/blog-home.js"></script>
+<script src="/js/blog-archive.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
