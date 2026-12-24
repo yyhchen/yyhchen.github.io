@@ -1,0 +1,1427 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon-32x32.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="yhchen">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="把决策助手从「替你选」改成「告诉你每个动作会发生什么」：用真实决策及其事后结果构造每域 6,500 条训练样本、650 条测试样本，以「读者只读一段预测能否答对下游事实题」的 Brier skill 作为奖励（Reader Outcome Rewards, ROR）做 RL。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Paper精读｜Decision Assistants">
+<meta property="og:url" content="https://yyhchen.github.io/2026/12/24/paper-decision-assistants/index.html">
+<meta property="og:site_name" content="yhchen&#39;s blog">
+<meta property="og:description" content="把决策助手从「替你选」改成「告诉你每个动作会发生什么」：用真实决策及其事后结果构造每域 6,500 条训练样本、650 条测试样本，以「读者只读一段预测能否答对下游事实题」的 Brier skill 作为奖励（Reader Outcome Rewards, ROR）做 RL。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/decision-assistants/img_98328953e1e1c140007d68d1bbc76e4ad2c0fbf64399dd143d1cfd78a778ff2e.jpg">
+<meta property="og:image" content="https://yyhchen.github.io/img/decision-assistants/img_ec92e9a5cbc14f7a02bbfb97916d91eaa32d2f118e56d3d3b1930d3e32e56192.jpg">
+<meta property="og:image" content="https://yyhchen.github.io/img/decision-assistants/img_2df5bbcd8049bd62952b9fb3df3c50e23f6b17b33b1b0bfd71e305861ac08702.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/decision-assistants/img_a987b1266eda17ed867a1d41e43827fc81c4d6b2a088709bbfca516d910e6406.jpg">
+<meta property="og:image" content="https://yyhchen.github.io/img/decision-assistants/img_f29c2df73c0b046371badc40cffe7cd84800342bef258fd6b34be1eb2c999dcf.png">
+<meta property="article:published_time" content="2026-12-24T06:17:44.000Z">
+<meta property="article:modified_time" content="2026-12-24T06:30:00.000Z">
+<meta property="article:author" content="yhchen">
+<meta property="article:tag" content="Paper精读">
+<meta property="article:tag" content="强化学习">
+<meta property="article:tag" content="奖励设计">
+<meta property="article:tag" content="决策预测">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/decision-assistants/img_98328953e1e1c140007d68d1bbc76e4ad2c0fbf64399dd143d1cfd78a778ff2e.jpg">
+  
+  
+  
+  <title>Paper精读｜Decision Assistants - yhchen&#39;s blog</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/paper-reading.css">
+<link rel="stylesheet" href="/css/blog-redesign.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"yyhchen.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":50,"cursorChar":"_","loop":false,"scope":["home"]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 30vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>yhchen&#39;s blog</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>主页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/paper-reading/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>专题目录</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>足迹·论文库</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/decision-assistants/img_98328953e1e1c140007d68d1bbc76e4ad2c0fbf64399dd143d1cfd78a778ff2e.jpg') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.45)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Paper精读｜Decision Assistants</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-24 14:17" pubdate>
+          2026-12-24 14:17:44
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          9.3k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          78 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar category-bar" style="margin-right: -1rem">
+    
+
+
+
+
+
+<div class="category-list">
+  
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="强化学习与后训练"
+        id="heading-29da1621cfec405f671ce94f3f329a14" role="tab" data-toggle="collapse" href="#collapse-29da1621cfec405f671ce94f3f329a14"
+        aria-expanded="true"
+      >
+        强化学习与后训练
+        <span class="list-group-count">(21)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-29da1621cfec405f671ce94f3f329a14"
+           role="tabpanel" aria-labelledby="heading-29da1621cfec405f671ce94f3f329a14">
+        
+        
+          
+          
+  <div class="category-post-list">
+    
+    
+  </div>
+
+          
+  
+    
+    
+    
+    <div class="category-sub row nomargin-x">
+      <a class="category-subitem 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
+        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
+        aria-expanded="true"
+      >
+        Paper
+        <span class="list-group-count">(21)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-d0a662a5235ecde30739fe50cf0de830"
+           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2026/12/24/paper-decision-assistants/" title="Paper精读｜Decision Assistants"
+           class="list-group-item list-group-item-action
+           active">
+          <span class="category-post">Paper精读｜Decision Assistants</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/16/paper-artrl-adaptively-rewriting-tasks-online-for-agentic-rl/" title="Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜ArtRL: Adaptively Rewriting Tasks Online for Agentic RL</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/11/paper-training-llms-to-guide-research-by-studying-ai-research-papers/" title="Paper精读｜Training LLMs to Guide Research by Studying AI Research Papers"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Training LLMs to Guide Research by Studying AI Research Papers</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/08/paper-unifying-reasoning-and-planning-through-energy-minimization/" title="Paper精读｜Unifying Reasoning and Planning through Energy Minimization"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Unifying Reasoning and Planning through Energy Minimization</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/03/paper-sequence-level-score-centering-stabilizes-off-policy-llm-reinforcement-learning/" title="Paper精读｜Sequence-Level Score Centering Stabilizes Off-Policy LLM Reinforcement Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Sequence-Level Score Centering Stabilizes Off-Policy LLM Reinforcement Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/25/Paper%E7%B2%BE%E8%AF%BB-Verifiable-On-Policy-Distillation/" title="Paper精读｜Verifiable On-Policy Distillation"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Verifiable On-Policy Distillation</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/16/paper-flashreinforce-critic-free-single-rollout-asynchronous-rl-for-agentic-language-models/" title="Paper精读｜FlashREINFORCE: Critic-Free Single-Rollout Asynchronous RL for Agentic Language Models"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜FlashREINFORCE: Critic-Free Single-Rollout Asynchronous RL for Agentic Language Models</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/31/paper-ttpo-test-time-policy-optimization/" title="Paper精读｜TTPO: Test-Time Policy Optimization"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜TTPO: Test-Time Policy Optimization</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/10/paper-u-opsd-on-policy-self-distillation-without-any-supervision/" title="Paper精读｜U-OPSD: On-Policy Self-Distillation without Any Supervision"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜U-OPSD: On-Policy Self-Distillation without Any Supervision</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/08/paper-agentopsd-recursive-self-distillation-for-agentic-reinforcement-learning/" title="Paper精读｜AgentOPSD: Recursive Self-Distillation for Agentic Reinforcement Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜AgentOPSD: Recursive Self-Distillation for Agentic Reinforcement Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/04/paper-weak-to-strong-on-policy-distillation/" title="Paper精读｜Weak-to-Strong On-Policy Distillation"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Weak-to-Strong On-Policy Distillation</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/10/paper-single-rollout-asynchronous-optimization-for-agentic-reinforcement-learning/" title="Paper精读｜Single-Rollout Asynchronous Optimization for Agentic Reinforcement Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Single-Rollout Asynchronous Optimization for Agentic Reinforcement Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/10/paper-compactionrl-reinforcement-learning-with-context-compaction-for-long-horizon-agents/" title="Paper精读｜CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/08/paper-is-one-layer-enough-training-a-single-transformer-layer-can-match-full-parameter-rl-training/" title="Paper精读｜Is One Layer Enough? Training a Single Transformer Layer Can Match Full-Parameter RL Training"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Is One Layer Enough? Training a Single Transformer Layer Can Match Full-Parameter RL Training</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/06/13/paper-breaking-entropy-bounds-accelerating-rl-training-via-mtp-with-rejection-sampling/" title="Paper精读｜Breaking Entropy Bounds: Accelerating RL Training via MTP with Rejection Sampling"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Breaking Entropy Bounds: Accelerating RL Training via MTP with Rejection Sampling</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/26/paper-vector-policy-optimization-training-for-diversity-improves-test-time-search/" title="Paper精读｜Vector Policy Optimization: Training for Diversity Improves Test-Time Search"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Vector Policy Optimization: Training for Diversity Improves Test-Time Search</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/20/paper-self-distilled-agentic-reinforcement-learning-sdar/" title="Paper精读｜Self-Distilled Agentic Reinforcement Learning (SDAR)"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Self-Distilled Agentic Reinforcement Learning (SDAR)</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/13/paper-evolving-rl-%E7%AB%AF%E5%88%B0%E7%AB%AFrl%E4%BC%98%E5%8C%96%E6%99%BA%E8%83%BD%E4%BD%93%E8%87%AA%E6%88%91%E8%BF%9B%E5%8C%96%E8%83%BD%E5%8A%9B/" title="Paper精读｜Evolving-RL: 端到端RL优化智能体自我进化能力"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Evolving-RL: 端到端RL优化智能体自我进化能力</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/12/paper-flow-opd-on-policy-distillation-for-flow-matching-models/" title="Paper精读｜Flow-OPD: On-Policy Distillation for Flow Matching Models"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Flow-OPD: On-Policy Distillation for Flow Matching Models</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/11/paper-skill1-unified-evolution-of-skill-augmented-agents-via-reinforcement-learning/" title="Paper精读｜Skill1: Unified Evolution of Skill-Augmented Agents via Reinforcement Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Skill1: Unified Evolution of Skill-Augmented Agents via Reinforcement Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/07/paper-on-policy-distillation-uni-opd/" title="Paper精读｜On-Policy Distillation (Uni-OPD)"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜On-Policy Distillation (Uni-OPD)</span>
+        </a>
+      
+    
+  </div>
+
+        
+      </div>
+    </div>
+  
+        
+      </div>
+    </div>
+  
+</div>
+
+
+  </aside>
+
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Paper精读｜Decision Assistants</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <div class="paper-reading">
+<nav class="post-breadcrumb" aria-label="文章位置">
+      <a href="&#x2F;">首页</a>
+      <span class="bc-sep">/</span>
+      <a href="&#x2F;#cat&#x3D;papers">论文精读</a>
+      <span class="bc-sep">/</span>
+      <a class="bc-current" href="&#x2F;#cat&#x3D;reinforcement-learning">强化学习与后训练</a>
+      <span class="bc-kind is-paper">论文精读</span>
+    </nav>
+<h1 id="paper精读decision-assistants"><a class="markdownIt-Anchor" href="#paper精读decision-assistants"></a> Paper精读｜Decision Assistants</h1>
+
+<div class="callout" data-callout="abstract">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">一句话结论</div>
+</div>
+<div class="callout-content"><p>把决策助手从「替你选」改成「告诉你每个动作会发生什么」：用真实决策及其事后结果构造每域 <span class="mark-number">6,500</span> 条训练样本、<span class="mark-number">650</span> 条测试样本，以「读者只读一段预测能否答对下游事实题」的 Brier skill 作为奖励（Reader Outcome Rewards, ROR）做 RL。Qwen 4 35B 在三个域混合的主评测上从 <span class="mark-number">0.228</span> 升到 <span class="mark-number">0.361</span>；训练后的 Inkling 2 Small 用约 <span class="mark-number">50×</span> 低的单次查询成本，在个人决策上超过所有前沿模型，公共决策上只输给 Astra 6.3。</p>
+</div></div>
+<details class="callout" data-callout="cite" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-quote"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+</div>
+<div class="callout-title-inner">论文信息（点开折叠）</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ul>
+<li><strong>论文标题</strong>：Decision Assistants</li>
+<li><strong>来源</strong>：<a target="_blank" rel="noopener" href="https://www.alphaxiv.org/abs/2612.decision-assistants">https://www.alphaxiv.org/abs/2612.decision-assistants</a>（alphaXiv，无 arXiv 编号；44 页 PDF）</li>
+<li><strong>作者</strong>：Shashwat Goel, Shashwat Chandra, Advay Pal, Albert Catalan-Tatjer, Nikhil Chandak, Jonas Geiping（前三位共同一作，顺序随机）</li>
+<li><strong>机构</strong>：ELLIS Institute Tübingen / Max Planck Institute for Intelligent Systems / Carnegie Mellon University / CHOAM Technologies, Inc. / Tübingen AI Center</li>
+<li><strong>日期</strong>：2026-12-22</li>
+<li><strong>代码、数据与权重</strong>：<a target="_blank" rel="noopener" href="http://decision-assistants.com">decision-assistants.com</a></li>
+<li><strong>阅读范围</strong>：正文 §1–§6 + 附录 A–D 全文（44 页 PDF），正文图 1/2/5/7/8 与附录表格、示例输出、prompt 全文</li>
+</ul>
+</div></details><hr />
+<h2 id="1️⃣-论文想解决什么问题"><a class="markdownIt-Anchor" href="#1️⃣-论文想解决什么问题"></a> 1️⃣ 论文想解决什么问题</h2>
+<p>德国政府正在权衡：要不要公开把一次无人机袭击归因于俄罗斯，并同时宣布关闭波恩总领馆、终止俄罗斯之家协议、收紧签证。坐在柏林的人真正想知道的不是「该不该」，而是「如果这么做，歌德学院在俄罗斯的业务两周内会怎样」。这篇论文把后一个问题当成独立的建模对象：输入是决策前的背景与一个开放式问题，输出是一段自然语言的后果预测，要求覆盖关键子结果，并用「很可能」「三成概率」这类措辞把不确定性说出来。</p>
+<p>现有两条路都卡在这里。第一条是端到端结果奖励：真实决策常常昂贵、不可逆、要等几个月甚至几年才知道结果，没法像数学题那样即时判分。第二条是预测市场式的短答预测——模型已经能在「是/否」问题上追平顶级预测员，但这种答案回答不了「会发生什么」的开放问题；论文引的 AIBM &amp; Ipsos 2026 调查显示，这类预测对用户自己的决策影响有限。</p>
+<p>最自然的替代是先监督微调：把事后写成的参考结果喂给模型。问题出在参考答案的形态——它只记录已经发生的那一条时间线，语气是确定的。模型照着学，会把「歌德学院全部关闭」说成 100% 的结论。论文给了这个失败一个直接读数：读者模型拿到真实结果文本时 Brier skill 是 <span class="mark-number">0.937</span>，而把确定性输出当预测去评，校准会崩掉（§3.4）。另一条省事的路是让裁判模型或 rubric 给长文打分；论文明确不这么做，因为偏好判官会奖励自信、顺从和「多写不亏」的覆盖，正好是它想压制的三种倾向（§2.1 引 Leng et al. 2025、Sharma et al. 2024、Ryu et al. 2026）。</p>
+<p>所以题目变成：如何给一段开放式、不可形式验证的长文预测打一个跟真实结果对齐的标量分，并让它可扩展成训练信号？论文的答案是<span class="mark-strong">让一个读者模型只读这段预测，去回答一组事先藏好、可用事实判对错的选择题</span>；读完之后答得越准、越校准，原预测得分越高。全文围绕三个问题展开：长文预测怎么变成可验证的分数（§3 的 <span class="mark-entity">Reader Outcome Rewards</span>）？带事后结果的决策数据从哪来（§3 组件 1）？用这个分数训练出来的是真能力，还是只学会讨好读者（§4 的跨评测与 OOD 检验）？</p>
+<hr />
+<h2 id="2️⃣-核心洞察"><a class="markdownIt-Anchor" href="#2️⃣-核心洞察"></a> 2️⃣ 核心洞察</h2>
+
+<div class="callout" data-callout="important">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+</div>
+<div class="callout-title-inner">三条核心洞察</div>
+</div>
+<div class="callout-content"><p></p>
+<ol>
+<li><strong>把「选什么」留给用户，只训练「会发生什么」</strong>：决策被拆成后果预测与个人偏好两件事。前者可以被事后结果验证，后者属于用户，模型不必也不该替你选。（对应 §3 的任务定义与 §5 的边界讨论）</li>
+<li><strong>长文预测的价值等于它把读者的信念校准了多少</strong>：让读者模型只读预测去答隐藏的下游选择题，用 Brier skill 记分；分高说明这段文字让人更接近真相，而不是更会写。（对应 §3 组件 2，并由 §4 的替代评测检验）</li>
+<li><strong>把「时间差」当成监督</strong>：决策发生时不知道结果，事后才知道。作者从新闻、Reddit 更新帖和论文里收集「当时只能猜、现在已经揭晓」的实例，用事后结果定义标签。（对应 §3 组件 1 的四步流水线）</li>
+</ol>
+</div></div><p>第一条决定了任务形式，第二条决定了奖励，第三条决定了数据；少任何一条这个循环都闭不上。没有第一条，就要训练一个替用户做价值判断的模型，无法用客观结果判分；<span class="mark-strong">没有第二条，长文只能靠人评；没有第三条，就没有可判分的真值。</span>三条合起来，才得出「不需要偏好标注、也不需要可执行环境，只用公开文本就能训练后果预测」的结论。</p>
+<p><img src="/img/decision-assistants/img_98328953e1e1c140007d68d1bbc76e4ad2c0fbf64399dd143d1cfd78a778ff2e.jpg" srcset="/img/loading.gif" lazyload alt="Figure 1: Our trained models match frontier models at 50× lower cost" /></p>
+<p><em>图 1：左半是任务设定——同一个「该不该接受 offer」的情境下，模型对三种动作分别给出带概率的后果预测；右半是主结果，横轴为单次查询成本（美元，对数），纵轴为 Brier skill，两个紫色点——35B（<span class="mark-entity">Qwen 4 35B</span>）与 594B（<span class="mark-entity">Inkling 2 Small</span>）——落在左上角。</em></p>
+<p>图 1 右半张是这条路线的第一张成绩单：横轴是单次查询成本（对数），纵轴是 Brier skill。两个紫色点落在左上角，论文称训练后的 Inkling 2 Small 比 Claude Opus 5.5 / Gemini 4 Neon 便宜 50 倍以上，纵轴还更高。要注意这张图是三个域平均的结果，后面 §4 会看到科学域的排序并非如此。</p>
+
+<div class="callout" data-callout="ed-quote">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">这套设计真正押注的东西</div>
+</div>
+<div class="callout-content"><p>一段预测的价值，等于它把一个读者对可验证结果的信念校准了多少。只要这个读者足够强、题目足够贴近真实关切，这个代理就可以反过来当成训练奖励。</p>
+</div></div><hr />
+<h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
+<p>这一节按数据 → 奖励 → 训练 → 评估四步拆开，最后用一个例子把四步串起来。每一步都给出输入输出，并说明拿掉它会坏在哪。</p>
+<h3 id="组件1数据流水线从真实决策到可判分的样本"><a class="markdownIt-Anchor" href="#组件1数据流水线从真实决策到可判分的样本"></a> 组件1：数据流水线——从真实决策到可判分的样本</h3>
+<ul>
+<li>
+<p><strong>是什么</strong>： 一条把公开文档变成「情境 + 开放问题 + 参考结果 + 隐藏选择题」的流水线，覆盖公共、个人、科学三个域。</p>
+</li>
+<li>
+<p><strong>为什么需要</strong>： 后果预测需要真实发生过、当时确有不确定性、事后能查到结果的实例。合成题会缺少「当时只能猜」的张力，也无法给出可核对的事后真值；没有真值，读者分数就没有锚。</p>
+</li>
+<li>
+<p><strong>怎么做</strong>： 四步，每一步都用前沿模型加人工定义的 rubric（§2.2、附录 A.1、D.3）：</p>
+</li>
+</ul>
+<ol>
+<li><strong>生成开放问题</strong>：Opus 5.5 或 GPT-6.2 Sol 判断文档是否记录了一个真正在不确定下做出的决定，并从决策者视角写出情境、动作与后果问题。</li>
+<li><strong>审核开放问题</strong>：Sonnet 5.5 按九条 rubric 检查（真实决策、无结果泄漏、来源有据、可自足、结果是动作的下游、存在多个合理解、框架中性、与决策相关、答案确实回答）。</li>
+<li><strong>生成隐藏选择题</strong>：Sonnet 5.5 在不看参考结果的情况下写下游选择题，避免事后诸葛；选项需互斥、对称、含「无变化」和「以上都不是」。</li>
+<li><strong>审核并定答案</strong>：Sonnet 5.5 对照参考结果判对错，支持不了就标 unresolved；过滤掉「看了原文档仍查不到答案」的题，也过滤会泄漏答案的题；最后只保留至少有一道下游题存在唯一支持答案的样本。</li>
+</ol>
+<p>三个域的来源不同：公共决策来自新闻，参考结果允许用决策日之后的网页检索；个人决策来自 Reddit 的求助帖加后续更新，参考结果自足；科学决策主要来自 Nature Communications 的论文，预测实验设计的结果。训练集每域 6,500 条、测试集每域 650 条，一道开放题平均配 <span class="mark-number">2.7</span> 道下游选择题（图 4 图注）。</p>
+<ul>
+<li><strong>代价</strong>： 参考结果是「报道中可见的后果」，不是因果识别出的处理效应；论文自己承认不知道动作对结果有多因果、也不知道反事实。公共决策必须能被检索到才算数，这会系统性偏向「有新闻覆盖」的结果。训练文档截止到 2026 年 Q2，落在被训模型的知识截止之内，作者靠「初始模型准确率很低」回应记忆化质疑，但这不等于没有记忆化。测试集的 subreddit 分布与训练集有明显偏移（表 1：GirlDinnerDiaries 训练 0 条、测试 95 条；whatdoido 0 → 82），这一点论文没有单独分析。</li>
+</ul>
+<p><img src="/img/decision-assistants/img_ec92e9a5cbc14f7a02bbfb97916d91eaa32d2f118e56d3d3b1930d3e32e56192.jpg" srcset="/img/loading.gif" lazyload alt="Figure 2: Evaluating long-form predictions using reader outcomes" /></p>
+<p><em>图 2：读者评估流程。决策助手输出自然语言预测，读者模型只读这段预测，再对三个下游选择题给出概率（Settled / Job hunting / Stuck、Less / Same / More、0–1 天 / 2–3 天 / 4–5 天）；三个 Brier skill 取平均得到 0.58 的总分。</em></p>
+<h3 id="组件2reader-outcome-rewards把长文变成选择题分数"><a class="markdownIt-Anchor" href="#组件2reader-outcome-rewards把长文变成选择题分数"></a> 组件2：Reader Outcome Rewards——把长文变成选择题分数</h3>
+<ul>
+<li>
+<p><strong>是什么</strong>： 一个读者模型（Reader）只拿长文预测和下游选择题，不看原文档、不看参考答案，也不许自己预测；它把预测里表达的概率翻译成选项概率。每个选项按事后正确项算 Brier skill，多个选择题的均值就是这段长文的分数。</p>
+</li>
+<li>
+<p><strong>为什么需要</strong>： 长文无法形式验证，也不能直接拿参考答案做字符串匹配。让读者去答「如果这段预测可信，某个事实发生的概率是多少」，等于把「这段文字有没有让人更懂」变成一个可判分的事实题。更关键的是评分规则的选择：用原始准确率，模型只要押一个最可能的选项就行；<span class="mark-strong">用 Brier skill，概率必须落在真相附近，过度自信会被平方项惩罚</span>。论文引 Sarıtas¸ 2024 说明这是严格 proper scoring rule（§2.1）。</p>
+</li>
+<li>
+<p><strong>怎么做</strong>： 读者 prompt（附录 D.2）有五条硬约束：只表达预测中的信念、不自己做判断；把预测里的措辞（「很可能」「可能」）当置信度；预测没覆盖的题就在选项上均匀分配 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>K</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">K^{-1}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.07153em;">K</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span>；每题概率和为 1；返回全部题与选项。训练时的读者是 Claude Haiku 5.5（high reasoning effort），主结果评估换成 GPT 6.2 Sol（high effort），按 Gao et al. 2023 关于奖励模型过优化的建议换一个更强的家族。图 2 里三个 Brier skill 取平均得到总分，正是这个组件的输入输出。</p>
+</li>
+<li>
+<p><strong>代价</strong>： 分数是「读者 + 选择题 + 参考答案」三件 LLM 产物的函数。读者有偏好（例如更信服结构清晰的文本），出题人可能与读者共享偏差；每题平均只有 2.7 道选择题，奖励的信噪比受限。还有一层：预测没覆盖某题时按均匀分配，模型可以通过「不着边际地谈所有选项」得到的不是分数，而是零收益——这逼它去覆盖真正重要的子结果，但也奖励「猜中出题人关心的子问题」。</p>
+</li>
+</ul>
+<h3 id="组件3rl-训练与写作质量第二回合"><a class="markdownIt-Anchor" href="#组件3rl-训练与写作质量第二回合"></a> 组件3：RL 训练与写作质量第二回合</h3>
+<ul>
+<li>
+<p><strong>是什么</strong>： 把 ROR 分数当奖励，对长文 rollout 做强化学习；另加一个读者的第二回合，专门检查七条写作质量规则，违规扣分。</p>
+</li>
+<li>
+<p><strong>为什么需要</strong>： 只靠监督学习学不到「不确定时该说多少概率」——参考结果是单条时间线，模型会学会笃定。RL 让模型自己采样多种预测，由读者结局告诉它哪种表达更有信息。写作第二回合则针对一个具体失效：作者发现不加约束时，模型会写出自造复合词、夹杂中文字符、绕来绕去的句子（§3.3、图 6）；这些问题会让输出难读，却不一定拉低读者的选择题分数。</p>
+</li>
+<li>
+<p><strong>怎么做</strong>： 每次更新用 32 个问题、每个问题 16 条 rollout（温度 1；公共与个人限 8,192 token，科学 16,384）；截断或格式坏的预测获得比该题最低有效奖励低 0.25 的分数，整组无效则不更新。Qwen 4 35B 用 Prime-RL 的 INTELLECT Policy Optimization 做异步训练，学习率 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">10^{-5}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">5</span></span></span></span></span></span></span></span></span></span></span></span>、梯度范数裁剪 1、冻结专家路由与 engram 表；Inkling 2 Mini/Small 用 StableReinforce 加 rank-64 LoRA，峰值学习率分别为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1.53</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.53\times10^{-4}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">1</span><span class="mord">.</span><span class="mord">5</span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">4</span></span></span></span></span></span></span></span></span></span></span></span> 与 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1.21</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.21\times10^{-4}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">1</span><span class="mord">.</span><span class="mord">2</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">4</span></span></span></span></span></span></span></span></span></span></span></span>，推理强度设为 0.8，不裁剪梯度（附录 A）。写作惩罚对 Qwen 每条 0.01、Inkling 每条 0.02，七条标准是：可避免的被动/间接语气、不够利落、不够具体、解释不充分、生造词/行话、语无伦次、与问题无关。</p>
+</li>
+<li>
+<p><strong>代价</strong>： 每条 rollout 要付两次读者调用（评分 + 写作检查）的成本，RL 总成本更高。奖励来自固定读者，存在被「讨好」的风险；作者试过用 Qwen 自己当写作评委，发现太宽松（「即便 Brier 持平也看不出问题」），才固定用 Haiku。写作惩罚本身也有代价：Inkling 2 Mini 的「解释不足」违规率从 9.8% 升到 21.7%、Small 从 9.2% 升到 20.1%（附录 B.4）——压短和压行话的同时，模型更容易跳过推理链条。</p>
+</li>
+</ul>
+<h3 id="组件4评估协议换读者-换目标"><a class="markdownIt-Anchor" href="#组件4评估协议换读者-换目标"></a> 组件4：评估协议——换读者、换目标</h3>
+<ul>
+<li>
+<p><strong>是什么</strong>： 一套独立的测试：2026 年 10 月 1 日到 12 月 15 日（Inkling 2 知识截止 9 月 26 日之后）新构造的每域 650 题，用没参与训练的读者 GPT 6.2 Sol（high effort）评估；同时跑四个替代评测，检查能力是否只是迎合主评测。</p>
+</li>
+<li>
+<p><strong>为什么需要</strong>： 如果只在训练读者 Haiku 上评，涨分可能只是学会了「让 Haiku 好读」。换一个更强、不同家族的读者是直接的过优化检验；换目标（直接答选择题、结构化预测、多轮信念更新、参考对数似然）则检验这种能力有没有迁移。</p>
+</li>
+<li>
+<p><strong>怎么做</strong>： 主评测是长文→读者→选择题的 Brier skill 均值；Top-1 准确率作为辅助（附录 B.1）；四个替代设计分别测：① 跳过长文，直接让模型答下游选择题；② 不写自由文本，改让模型列出若干后果及各自概率；③ 先让读者自己答一遍，再把长文给它看，测信念更新带来的 Brier 增益（选 GPT 6.2 Sol Low，因为在 Low 下长文有正增益、High 下反而为负）；④ 测长文对参考答案 token 对数似然的影响（用 Qwen 3.5 35B 基础模型）。</p>
+</li>
+<li>
+<p><strong>代价</strong>： 替代评测各有毛病并写在 §3.5：直接 MCQ 简单；结构化预测和自由文本的事件对齐不上；多轮更新在读者更强时，最优策略会变成「什么都不输出，以免误导」；参考对数似然受措辞、词汇重叠影响大。作者最终以主评测为准，理由是它最接近用户真正要的输出形态。这四个替代结果仍有用，下面会看到 ROR 训练出来的模型在其中大多数上也变好了。</p>
+</li>
+</ul>
+<h3 id="关键公式与推导"><a class="markdownIt-Anchor" href="#关键公式与推导"></a> 关键公式与推导</h3>
+<p>原文 §2.1 给每个下游选择题 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">m</span></span></span></span> 的评分（原文未编号）：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>m</mi></msub><mo>=</mo><mn>2</mn><msub><mi>p</mi><msub><mi>y</mi><mi>m</mi></msub></msub><mo>−</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>K</mi><mi>m</mi></msub></munderover><msubsup><mi>p</mi><mi>k</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\mathrm{BSS}_m = 2 p_{y_m} - \sum_{k=1}^{K_m} p_k^2
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord mathrm">B</span><span class="mord mathrm">S</span><span class="mord mathrm">S</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.151392em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.9305479999999999em;vertical-align:-0.286108em;"></span><span class="mord">2</span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.15139200000000003em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.03588em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.16454285714285719em;"><span style="top:-2.357em;margin-left:-0.03588em;margin-right:0.07142857142857144em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathdefault mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:3.1415490000000004em;vertical-align:-1.302113em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.839436em;"><span style="top:-1.8478869999999998em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.0500049999999996em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.311105em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.07153em;">K</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.16454285714285719em;"><span style="top:-2.357em;margin-left:-0.07153em;margin-right:0.07142857142857144em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathdefault mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.302113em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641079999999999em;"><span style="top:-2.4530000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span></span></span></span></span></p>
+<p>其中 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>p</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">p_k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是读者给第 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03148em;">k</span></span></span></span> 个选项的概率，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>y</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">y_m</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.151392em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是事后确认的正确选项，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>K</mi><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">K_m</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.07153em;">K</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.151392em;"><span style="top:-2.5500000000000003em;margin-left:-0.07153em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是选项数。分析者补一步期望：若真实分布为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">q</span></span></span></span>，对 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span></span></span></span> 取期望并用 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mo>∑</mo><mi>k</mi></msub><msub><mi>q</mi><mi>k</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\sum_k q_k = 1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0497100000000001em;vertical-align:-0.29971000000000003em;"></span><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:-0.0000050000000000050004em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1863979999999999em;"><span style="top:-2.40029em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.29971000000000003em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">1</span></span></span></span>，</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="double-struck">E</mi><mo stretchy="false">[</mo><msub><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>m</mi></msub><mo stretchy="false">]</mo><mo>=</mo><mn>2</mn><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>q</mi><mi>k</mi></msub><msub><mi>p</mi><mi>k</mi></msub><mo>−</mo><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>p</mi><mi>k</mi><mn>2</mn></msubsup><mo>=</mo><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>q</mi><mi>k</mi><mn>2</mn></msubsup><mo>−</mo><munder><mo>∑</mo><mi>k</mi></munder><mo stretchy="false">(</mo><msub><mi>p</mi><mi>k</mi></msub><mo>−</mo><msub><mi>q</mi><mi>k</mi></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\mathbb{E}[\mathrm{BSS}_m] = 2\sum_k q_k p_k - \sum_k p_k^2 = \sum_k q_k^2 - \sum_k (p_k - q_k)^2
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathbb">E</span></span><span class="mopen">[</span><span class="mord"><span class="mord"><span class="mord mathrm">B</span><span class="mord mathrm">S</span><span class="mord mathrm">S</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.151392em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:2.3521180000000004em;vertical-align:-1.3021129999999999em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0500050000000005em;"><span style="top:-1.847887em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span><span style="top:-3.050005em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3021129999999999em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:2.3521180000000004em;vertical-align:-1.3021129999999999em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0500050000000005em;"><span style="top:-1.847887em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span><span style="top:-3.050005em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3021129999999999em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641079999999999em;"><span style="top:-2.4530000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:2.3521180000000004em;vertical-align:-1.3021129999999999em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0500050000000005em;"><span style="top:-1.847887em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span><span style="top:-3.050005em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3021129999999999em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8641079999999999em;"><span style="top:-2.4530000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:2.3521180000000004em;vertical-align:-1.3021129999999999em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0500050000000005em;"><span style="top:-1.847887em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span><span style="top:-3.050005em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3021129999999999em;"><span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:1.1141079999999999em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641079999999999em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span></p>
+<p>右边第一项是常数，第二项是平方误差；所以期望唯一最大在 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>p</mi><mo>=</mo><mi>q</mi></mrow><annotation encoding="application/x-tex">p=q</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">p</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">q</span></span></span></span>，最大值 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mo>∑</mo><mi>k</mi></msub><msubsup><mi>q</mi><mi>k</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sum_k q_k^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.113818em;vertical-align:-0.29971000000000003em;"></span><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:-0.0000050000000000050004em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1863979999999999em;"><span style="top:-2.40029em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.29971000000000003em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-2.4168920000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2831079999999999em;"><span></span></span></span></span></span></span></span></span></span>。选项均匀（<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>q</mi><mi>k</mi></msub><mo>=</mo><msup><mi>K</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">q_k=K^{-1}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.03588em;">q</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.03588em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.07153em;">K</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span>）时基线为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>K</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">K^{-1}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.07153em;">K</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span>，全部押中得 1，全押错可以很负。</p>
+<blockquote>
+<p>人话：这条评分规则奖励「把真实概率说出来」，不奖励「押得狠」；押得越偏，平方误差罚得越重。</p>
+</blockquote>
+<p>这也解释了为什么不用准确率：准确率只看概率最高的选项对不对，概率错得离谱也照样得分；Brier skill 同时检查校准。每个开放问题的分数是 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span></span></span></span> 道下游题的平均 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>=</mo><msup><mi>M</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><msub><mo>∑</mo><mi>m</mi></msub><msub><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>m</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{BSS} = M^{-1}\sum_m \mathrm{BSS}_m</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathrm">B</span><span class="mord mathrm">S</span><span class="mord mathrm">S</span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1.113818em;vertical-align:-0.29971000000000003em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.10903em;">M</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:-0.0000050000000000050004em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.0016819999999999613em;"><span style="top:-2.40029em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.29971000000000003em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord"><span class="mord mathrm">B</span><span class="mord mathrm">S</span><span class="mord mathrm">S</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.151392em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>；这个平均也让不同样本的下游题数量不影响分数尺度。</p>
+<p>原文没有给 ROR 奖励的编号公式，按 §3.1 与附录 A 的文字整理为（分析者整理，非原文）：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>R</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi>M</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><msub><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>m</mi></msub><mo>−</mo><mi>λ</mi><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mn>7</mn></munderover><mn mathvariant="bold">1</mn><mo stretchy="false">{</mo><msub><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">g</mi></mrow><mi>j</mi></msub><mo>=</mo><mn>1</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">R(x) = M^{-1}\sum_{m=1}^{M} \mathrm{BSS}_m - \lambda \sum_{j=1}^{7} \mathbf{1}\{\mathrm{flag}_j = 1\}
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.00773em;">R</span><span class="mopen">(</span><span class="mord mathdefault">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:3.0954490000000003em;vertical-align:-1.267113em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.10903em;">M</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.864108em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283360000000002em;"><span style="top:-1.882887em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight">m</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.050005em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3000050000000005em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.10903em;">M</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.267113em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord"><span class="mord mathrm">B</span><span class="mord mathrm">S</span><span class="mord mathrm">S</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.151392em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:3.2148900000000005em;vertical-align:-1.4137769999999998em;"></span><span class="mord mathdefault">λ</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8011130000000004em;"><span style="top:-1.872331em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.05724em;">j</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.050005em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3000050000000005em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">7</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4137769999999998em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord"><span class="mord mathbf">1</span></span><span class="mopen">{</span><span class="mord"><span class="mord"><span class="mord mathrm" style="margin-right:0.07778em;">f</span><span class="mord mathrm">l</span><span class="mord mathrm">a</span><span class="mord mathrm" style="margin-right:0.01389em;">g</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.217524em;"><span style="top:-2.4558600000000004em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.05724em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.380248em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">}</span></span></span></span></span></p>
+<p>其中 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault">λ</span></span></span></span> 对 Qwen 4 35B 取 0.01、对 Inkling 取 0.02，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">g</mi></mrow><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{flag}_j</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0746879999999999em;vertical-align:-0.380248em;"></span><span class="mord"><span class="mord"><span class="mord mathrm" style="margin-right:0.07778em;">f</span><span class="mord mathrm">l</span><span class="mord mathrm">a</span><span class="mord mathrm" style="margin-right:0.01389em;">g</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.217524em;"><span style="top:-2.4558600000000004em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.05724em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.380248em;"><span></span></span></span></span></span></span></span></span></span> 是第二回合对第 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.85396em;vertical-align:-0.19444em;"></span><span class="mord mathdefault" style="margin-right:0.05724em;">j</span></span></span></span> 条写作标准的判定。</p>
+<blockquote>
+<p>人话：先用读者能不能听懂并答对来记分，再用小额罚金压住「越写越难读」的副作用；格式坏掉的答案直接判负。</p>
+</blockquote>
+<h3 id="组件之间怎么连"><a class="markdownIt-Anchor" href="#组件之间怎么连"></a> 组件之间怎么连</h3>
+<p>用歌德学院那道题走一遍（附录 C.1.1 有完整三段输出）。第一步，从新闻里抽情境：德国考虑公开归因并宣布反制；问题是在此之后两周内歌德学院在俄业务会怎样。第二步，训练样本带有五道隐藏选择题（是否下令关闭、营业状态、人员措施、俄方是否点名威胁、歌德学院是否宣布停课）。第三步，策略模型写出长文预测——初始模型 783 词，末尾给「俄罗斯下令关闭全部业务」10%（5–15%）。第四步，读者模型把这五题翻成选项概率，正确选项（「下令关闭全部」「所有站点关闭或暂停」等）的概率只有约 10%。第五步，对正确选项算 Brier skill 并在五题上平均，得到低奖励；RL 更新策略，让它下一次把正确选项的概率抬高。第六步，读者第二回合检查七条写作标准，违规扣分。第七步，训练结束，换 GPT 6.2 Sol 在 650 道新题上重走第 3–5 步。这条链上没有任何一环直接看「预测写得好不好」，只看「读者最终能否答对」。</p>
+<hr />
+<h2 id="4️⃣-实验部分怎么读"><a class="markdownIt-Anchor" href="#4️⃣-实验部分怎么读"></a> 4️⃣ 实验部分怎么读</h2>
+<p>这一节回答两件事：训练有没有把后果预测能力提上去，以及这些提升是不是只在讨好评测量表。</p>
+<h3 id="实验设置"><a class="markdownIt-Anchor" href="#实验设置"></a> 实验设置</h3>
+<ul>
+<li><strong>被训练模型</strong>：Qwen 4 35B-A3B；Inkling 2 Mini；Inkling 2 Small。论文说覆盖 26B 到 594B 的参数范围（§1）。</li>
+<li><strong>数据规模与切分</strong>：每域训练 6,500 条（公共/科学回溯到 2026 年 1 月，个人回溯到 2024 年 1 月，均截止 2026 年 Q2），验证集取自 2026 年 Q3，测试集为 2026-10-01 至 12-15 的每域 650 条；测试集在模型训练完成后才构造（§3.1）。</li>
+<li><strong>训练读者</strong>：Claude Haiku 5.5（high reasoning effort）。</li>
+<li><strong>评估读者</strong>：GPT 6.2 Sol（high effort），全程如此。</li>
+<li><strong>基线</strong>：Initial；SFT on ground-truth outcomes；privileged self-distill（用初始预测加真值改写参考答案，再做 SFT）；OPSD（think off / think high）；reader distillation（SFT on Haiku 5.5 的长文预测）；direct MCQ RL；四个以替代目标训练的 RL 策略（结构化预测、多轮读者、参考对数似然、直接选择题）。</li>
+<li><strong>指标</strong>：主指标是下游选择题的平均 Brier skill；辅助指标是 Top-1 准确率；另有四个替代评测。</li>
+<li><strong>采样与误差</strong>：评测统一 high reasoning effort；主评测的每条件采样次数、随机种子、误差棒定义均未报告。图 8 画了误差棒但正文没有说明是标准差还是标准误。</li>
+</ul>
+<h3 id="核心结果"><a class="markdownIt-Anchor" href="#核心结果"></a> 核心结果</h3>
+<p><img src="/img/decision-assistants/img_2df5bbcd8049bd62952b9fb3df3c50e23f6b17b33b1b0bfd71e305861ac08702.png" srcset="/img/loading.gif" lazyload alt="Figure 5: Our training leads to large improvements across models and domains" /></p>
+<p><em>图 5：三个域上的 Brier skill 排序（每域 650 条测试样本）。实心柱为初始模型，斜纹柱为本文训练后模型；虚线是均匀猜测基线。个人决策上训练后的 Inkling 2 Small 排第一，公共决策上除 Astra 6.3 外无人能及；科学决策上前沿模型仍整体领先。</em></p>
+<p>图 5 把 17 个模型（含 3 个本文训练后的版本）放在三个域里按 Brier skill 排序。个人决策上，训练后的 Inkling 2 Small 排第一，训练后的 Qwen 4 35B 也超过所有前沿模型；公共决策上只有 <span class="mark-entity">Astra 6.3</span> 高于它；科学决策上前沿模型仍然领先，作者在结论里直说没追上（§6）。图 1 的「50× 低成本」也是在这三个域的混合平均上算的，读图时不能把三个域拆开看。</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>指标（Qwen 4 35B）</th>
+<th>基线（Initial）</th>
+<th>本文 ROR 训练后</th>
+<th>差值</th>
+<th>原文位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主评测 Brier skill</td>
+<td>0.228</td>
+<td><strong>0.361</strong></td>
+<td>+0.133（+58.3%）</td>
+<td>图 14</td>
+</tr>
+<tr>
+<td>直接答下游选择题的 Brier skill</td>
+<td>0.310</td>
+<td><strong>0.374</strong></td>
+<td>+0.064（+20.6%）</td>
+<td>图 15</td>
+</tr>
+<tr>
+<td>结构化预测的 Brier skill</td>
+<td>0.272</td>
+<td><strong>0.360</strong></td>
+<td>+0.088（+32.4%）</td>
+<td>图 15</td>
+</tr>
+<tr>
+<td>多轮信念更新增益（Brier skill 变化）</td>
+<td>−0.030</td>
+<td><strong>+0.031</strong></td>
+<td>+0.061</td>
+<td>图 15</td>
+</tr>
+<tr>
+<td>参考对数似然增益（nats/token）</td>
+<td>−0.002</td>
+<td><strong>+0.015</strong></td>
+<td>+0.017</td>
+<td>图 15</td>
+</tr>
+</tbody>
+</table></div>
+<p>读这张表要记住：基线是同一个 Qwen 4 35B 的初始权重，不是别的模型；数字来自图 15 的 Qwen 4 35B 面板。五个指标方向一致，尤其是直接答选择题这一行——训练时只奖励长文，模型从没见过选项，直接答选择题却提升了 20.6%，<span class="mark-strong">说明学到的是对后果下注，而不只是把长文写顺</span>。</p>
+<p>另一组有价值的对照来自 §3.4。读者直接拿到真实结果文本时 Brier skill 为 0.937，这是读者直接看到真实结果时的参考水平；用它改写出的「校准版参考答案」为 0.657；Haiku 5.5 自己写的长文预测只有 0.242，比初始 Qwen 的 0.228 高一点；把 Haiku 预测做 SFT 蒸馏，Qwen 反而变差。ROR 训练后的 0.361 离 0.937 的参考水平还有一大段，这条路线远没有饱和。</p>
+<h3 id="行为变化-长度与写作质量"><a class="markdownIt-Anchor" href="#行为变化-长度与写作质量"></a> 行为变化、长度与写作质量</h3>
+<p><img src="/img/decision-assistants/img_a987b1266eda17ed867a1d41e43827fc81c4d6b2a088709bbfca516d910e6406.jpg" srcset="/img/loading.gif" lazyload alt="Figure 7: Improved behaviors from training" /></p>
+<p><em>图 7：训练前后的六项行为（GPT 6 Luna 分类器在测试集上的判定）。三个模型各有初始（实心）与训练后（斜纹）两柱，数值标在柱顶。训练后「紧扣问题」「不给多余建议」大幅上升，但并非每项都单调改善。</em></p>
+<p>图 7 由 GPT 6 Luna 在测试集上逐条判定（判定标准见附录 D.4）。变化最大的两项是「Stays on target」和「Avoids unsolicited advice」：Qwen 4 35B 从 5.7% 升到 58.2%、从 31.8% 升到 82.3%；Mini 从 49.4% 升到 97.0%、从 54.6% 升到 98.7%。「Gives odds for a specific alternative」Qwen 从 66.8% 升到 81.7%，Mini 从 47.3% 升到 67.8%，但 Small 从 60.1% 降到 53.1%；「Explains predicted outcomes」Mini 从 57.9% 降到 55.8%；「Avoids generic disclaimers」Mini 从 72.3% 降到 52.9%。训练不是全面提升，短模型上能看到明确的取舍。</p>
+<p>长度变化（表 2）同样明显：Qwen 4 35B 的可见词数从 692 压到 293、推理 token 从 6,001 到 2,970；Inkling 2 Small 从 270 到 199、推理 token 从 2,925 到 624；Inkling 2 Mini 从 249 到 108、推理 token 从 4,862 到 3,098。作者没有加长度惩罚，只设了宽松的上限，说长度下降是「模型学会只谈重要后果」的副产物。</p>
+<p>写作质量方面，Qwen 4 35B 至少有一项违规的预测从训练前 79.6% 降到不加写作惩罚的 71.7%、再加惩罚后的 45.8%（§B.4）。作为硬证据，作者把 Inkling 2 Mini 的惩罚从 0.01 提到 0.02：违规率 59.2% → 37.4%，Haiku 读者下的 Brier skill 0.315 → 0.351；提到 0.03 时模型只顾压违规、Brier skill 掉下去，于是停掉。</p>
+<p>歌德学院那道题是这一节最好的注脚：初始模型给「正式关闭或暂停全部业务」的概率约 10%（5–15%），判断两周内「基本没有实质变化」；带写作惩罚训练后的模型给「强制关闭/驱逐」约 70%，并写「至少严重中断约 85%、完全关闭或停摆约 70–72%」。论文说初始预测错、两个训练后模型都对，并把长度从 783 词压到 347 词；不带惩罚的版本 534 词，但充满自造复合词（§C.1.1、图 6）。</p>
+<h3 id="消融与公平性"><a class="markdownIt-Anchor" href="#消融与公平性"></a> 消融与公平性</h3>
+<p><img src="/img/decision-assistants/img_f29c2df73c0b046371badc40cffe7cd84800342bef258fd6b34be1eb2c999dcf.png" srcset="/img/loading.gif" lazyload alt="Figure 8: RL with Reader Outcome Rewards (ROR) outperforms training baselines" /></p>
+<p><em>图 8：训练方法对比（Qwen 4 35B，横轴 Top-1 accuracy，纵轴 Brier skill）。误差棒、Uniform chance 虚线与各方法标注均在。ROR RL 在右上角；SFT 学真实结果后 Brier skill 掉到接近 0；OPSD 与 reader distillation 几乎停在 Initial 水平。</em></p>
+<p>图 8 把本文方法与六种训练设置放在同一张散点图上（横轴 Top-1 accuracy，纵轴 Brier skill，均为高推理强度）。ROR RL 在右上角；直接答选择题的 RL（Direct MCQ RL）是第二好；SFT on ground-truth outcomes 的 Brier skill 落到接近 0，正是「学参考答案的确定语气」的后果；OPSD（think off / think high）与 reader distillation 基本贴着 Initial，几乎没有提升。这组结果说明有监督模仿和蒸馏读者都不足以教会长文里的不确定性。</p>
+<p>训练目标消融（§B.3、图 14）：把四个替代目标各自单独训练 Qwen 4 35B，再在本文主评测上比较：</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>训练目标</th>
+<th>主评测 Brier skill</th>
+<th>相对 Initial</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Initial</td>
+<td>0.228</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Structured forecast</td>
+<td>0.297</td>
+<td>+0.069</td>
+</tr>
+<tr>
+<td>Multi-turn reader</td>
+<td>0.318</td>
+<td>+0.090</td>
+</tr>
+<tr>
+<td>Reference log-likelihood</td>
+<td>0.309</td>
+<td>+0.081</td>
+</tr>
+<tr>
+<td>Direct MCQ</td>
+<td>0.311</td>
+<td>+0.083</td>
+</tr>
+<tr>
+<td><strong>ROR（本文）</strong></td>
+<td><strong>0.361</strong></td>
+<td><strong>+0.133</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>所有替代目标都能超过初始模型，但都低于 ROR。反过来，ROR 训出的模型在前三个替代评测上接近专门为该目标训练的模型（结构化 0.360 对 0.363；直接 MCQ 0.374 对 0.399；多轮 +0.031 对 +0.027），只在参考对数似然上明显落后（+0.015 对 +0.063，图 15）。这说明几个目标共享一部分「预测后果」的能力，但直接监督用户真正会读的长文仍最贴合本文的评测。</p>
+<p>领域消融（§B.6、图 18）：只在单一域训练再测三个域，Qwen 4 35B 的结果如下。</p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th>训练数据</th>
+<th>Scientific</th>
+<th>Public</th>
+<th>Personal</th>
+<th>平均</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Initial</td>
+<td>0.317</td>
+<td>0.158</td>
+<td>0.195</td>
+<td>0.223</td>
+</tr>
+<tr>
+<td>仅 Scientific</td>
+<td>0.397（+0.080）</td>
+<td>0.180（+0.022）</td>
+<td>0.203（+0.008）</td>
+<td>0.260（+0.037）</td>
+</tr>
+<tr>
+<td>仅 Public</td>
+<td>0.283（−0.034）</td>
+<td>0.337（+0.179）</td>
+<td>0.229（+0.034）</td>
+<td>0.283（+0.060）</td>
+</tr>
+<tr>
+<td>仅 Personal</td>
+<td>0.328（+0.011）</td>
+<td>0.326（+0.168）</td>
+<td>0.293（+0.098）</td>
+<td>0.316（+0.093）</td>
+</tr>
+<tr>
+<td>三域混合</td>
+<td>0.417（+0.100）</td>
+<td>0.368（+0.210）</td>
+<td>0.337（+0.142）</td>
+<td>0.374（+0.151）</td>
+</tr>
+</tbody>
+</table></div>
+<p>个人与公共互有正迁移，科学域不向另外两域迁移（仅科学训练时 Public 还退步 0.034）。混合训练用三倍数据、三倍算力（作者自己说明「domain data matched but not compute matched」），所以混合行的提升不能全部归因于「跨域互补」。</p>
+<ul>
+<li><strong>公平性检查</strong>： 该对齐的地方对得不错：主比较用同一个评估读者、同一个测试集、同一个推理强度；训练读者与评估读者刻意换家族，这是对奖励过优化的直接处理；测试集在模型训完后构造且晚于知识截止。没对齐的地方也要点出来：四个替代目标训练时都没有写作惩罚，而 ROR 有，因此图 14 的差距里混着「有没有写作惩罚」这一项；SFT/OPSD 的 token 预算与总算力未报告，不能宣称是在同等算力下的比较；误差棒没有定义、没有种子统计；「50× 成本」只是单次查询的推理成本，没有把 594B 模型的训练成本摊进去。</li>
+</ul>
+<h3 id="训练细节"><a class="markdownIt-Anchor" href="#训练细节"></a> 训练细节</h3>
+<p>RL 用 AdamW，从峰值学习率的十分之一热身 10 次更新后固定学习率（附录 A）；Qwen 4 35B 学习率 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">10^{-5}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">5</span></span></span></span></span></span></span></span></span></span></span></span>、梯度裁剪 1，冻结专家路由与 engram 表；Inkling 用 rank-64 LoRA（推理强度 0.8），不裁剪梯度，峰值学习率 Mini <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1.53</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.53\times10^{-4}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">1</span><span class="mord">.</span><span class="mord">5</span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">4</span></span></span></span></span></span></span></span></span></span></span></span>、Small <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1.21</mn><mo>×</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.21\times10^{-4}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">1</span><span class="mord">.</span><span class="mord">2</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">4</span></span></span></span></span></span></span></span></span></span></span></span>。每批 32 个问题 × 16 条 rollout，温度 1，公共/个人 8,192 token、科学 16,384 token；坏格式预测的分数比该题最低有效分数低 0.25。SFT/OPSD 用 AdamW 零权重衰减、梯度裁剪 1，学习率从 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup></mrow><annotation encoding="application/x-tex">10^{-6}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">6</span></span></span></span></span></span></span></span></span></span></span></span> 线升到 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">10^{-5}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141079999999999em;vertical-align:0em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141079999999999em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">5</span></span></span></span></span></span></span></span></span></span></span></span> 后固定，训练一整个 epoch；OPSD 用一个冻结的初始模型当老师，只有 high-effort 组把推理 token 计入损失（§A.2）。全部实验在一台 B200 节点上完成，总 GPU 小时数未报告；超参只在 Qwen 3.5 35B 上调过学习率和组大小，之后直接迁移，作者自己说「可能仅靠 RL 调参还能再涨」。</p>
+<h3 id="其他评估与副作用"><a class="markdownIt-Anchor" href="#其他评估与副作用"></a> 其他评估与副作用</h3>
+<p>论文还在五个外部基准上测：SciPredict（142 题，4 次采样）的 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mn>1</mn><mo>−</mo><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi></mrow></mrow><annotation encoding="application/x-tex">1-\mathrm{Brier}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.72777em;vertical-align:-0.08333em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222222222222222em;"></span></span><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord"><span class="mord mathrm">B</span><span class="mord mathrm">r</span><span class="mord mathrm">i</span><span class="mord mathrm">e</span><span class="mord mathrm">r</span></span></span></span></span> 从 0.11 升到 0.16（Qwen 4 35B）、从 0.20 升到 0.30（Inkling 2 Small）；SCORE 的 257 条复现声明、PreTrainBench 的 23 次 run（253 对）、ForecastBench 的 680 条 Prophet Arena 与 288 条 OpenForesight、HLE-Diamond 的 1,000 题上也有提升（图 17）。但 Inkling 2 Small 在带搜索的预测基准上回退，搜索次数也变少；作者猜是选中的 checkpoint 推理 token 较少，且训练没覆盖搜索能力（§B.5）。训练还有两个副作用：Qwen 出现「评测意识」，推理时常以为题目是虚构场景；Inkling 更倾向于从记忆里回忆答案。作者猜这些行为在训练集（在知识截止内）上有帮助，但在知识截止外的测试集上拉低成绩。</p>
+<hr />
+<h2 id="5️⃣-学术评价"><a class="markdownIt-Anchor" href="#5️⃣-学术评价"></a> 5️⃣ 学术评价</h2>
+<p><strong>优点：</strong></p>
+<ol>
+<li><strong>评测的锚是真的</strong>：用事后事实判对错、用 proper scoring rule 记分，且用另一个家族的更强读者（Sol 6.2）复核，避免了「只在 Haiku 上好看」。0.361 对 0.937 的参考水平说明它没有把上界当基线来夸大。</li>
+<li><strong>替代评测给的是机制证据</strong>：训练只奖励长文，直接答下游选择题仍提升 20.6%、结构化预测提升 32.4%，这两项很难用「学会了讨好评委的文体」解释，支持「学到了后果推理」的说法。</li>
+<li><strong>写作惩罚处理了真实的 reward hacking</strong>：不加惩罚时 Qwen 的违规率 71.7%、加后 45.8%，且 Brier skill 不降；作者还试过自评、发现太宽松，才保留外部读者。这一段是少数把「奖励怎么把文风带坏」写清楚的实验。</li>
+<li><strong>数据流水线可复制</strong>：四步、每步 rubric、盲出题、防泄漏、过滤「看原文档都答不对」的题，并且把数据、权重和代码放出来。附录 D 把 prompt 全文给了，可以直接复现。</li>
+<li><strong>承认边界</strong>：科学域没追上、没有人类研究、没测未采取的行动、OOD 有回退，这些都写在正文与附录里，不是藏在 limitations 模板句里。</li>
+</ol>
+<p><strong>局限：</strong></p>
+<ol>
+<li><strong>（作者承认）没有真人</strong>：最理想的证据是纵向人类研究——让真人用、过段时间知道结果、看预测对不对、用户觉得有没有用——作者说没有资源做。当前所有分数都来自 LLM 读者。</li>
+<li><strong>（作者承认）只学过「已采取的行动」</strong>：真实决策里「没做的动作」也重要，训练分布与推理时用户真正面对的反事实选择不一致。</li>
+<li><strong>（作者承认）决策助手其它能力未测</strong>：个性化、追问补上下文、检索用户文件或网页、主动提议没想过的动作；本文只做「预测后果」这一项。</li>
+<li><strong>（证据暴露）科学域的差距没缩小</strong>：前沿模型（Astra 6.3、Fable 5.2、Gemini 4 Neon）仍明显更高，作者说「despite improvements」没追上，说明这个域需要的不只是读者奖励。</li>
+<li><strong>（证据暴露）副作用</strong>：Qwen 的评测意识、Inkling 的记忆回忆倾向、OOD 搜索基准回退，都是训练在域外带来的代价；「只训后果预测」会挤压别的能力。</li>
+<li><strong>（证据暴露）写作惩罚有反向代价</strong>：Inkling 的「解释不足」违规率翻倍（9.8%→21.7%、9.2%→20.1%），压缩长度与压行话可能伤到论证链。</li>
+<li><strong>（分析者疑问）选择题是瓶颈</strong>：每题 2.7 道选择题、由同一个 LLM 家族生成，覆盖面与偏差没有做系统审计；换一个出题模型或把题目数翻倍，分数会不会变？论文没测。</li>
+<li><strong>（分析者疑问）分布漂移</strong>：测试集 subreddit 与训练集差异很大（表 1 有 0→95、0→82 的类别），论文只报整体均值，没有分层结果；如果新类别是主要难度来源，绝对分可能低估/高估了模型的真实泛化。</li>
+<li><strong>（分析者疑问）统计强度</strong>：主结果 0.361 与 0.374 这类差距没有误差棒定义、没有种子重复，无法判断图 14 中几个邻近目标的排序是否稳健。</li>
+</ol>
+
+<div class="callout" data-callout="ed-warning">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">这个奖励到底在测什么</div>
+</div>
+<div class="callout-content"><p>ROR 的分数是「读者 + 选择题 + 参考答案」三件 LLM 产物的函数，不是人。论文用不同的读者家族（<span class="mark-entity">Sol 6.2</span>）和四种替代评测顶住了「只对 Haiku 过拟合」的质疑，但没有顶住「只对 LLM 写的选择题过拟合」——读者和出题人共享同一批预训练语料与偏好。这个代理与真人决策之间的相关性，仍然是空白。</p>
+</div></div><hr />
+<h2 id="6️⃣-局限与可扩展方向"><a class="markdownIt-Anchor" href="#6️⃣-局限与可扩展方向"></a> 6️⃣ 局限与可扩展方向</h2>
+<ol>
+<li><strong>人类决策增益</strong>：假设是读者模型上的 Brier 提升能迁移到人。实验上找一批真实决策者（比如正在考虑换工作的人），让他们在决策前读初始/训练后的预测，记录行动选择、决策时间与「事后是否后悔」；看人类 Brier skill 与决策质量。若人类 Brier 不升或决策质量不升，则 ROR 只是「LLM 读者友好」，外部效度主张被推翻。</li>
+<li><strong>未采取行动的反事实</strong>：假设从已采取动作学到的后果模型能迁移到没做的动作。数据上收集同一情境下 Reddit 评论里被否决的选项及后续更新，构造「反事实分支」测试集，对照「已采取」训练。若只在已采取动作上有效，真实决策助手最需要的分支预测仍没有覆盖。</li>
+<li><strong>下游题数量与信噪比</strong>：假设 2.7 题/问限制奖励信噪比。把每题下游题从 2.7 提到 10–20 道，观察同一样本的奖励方差、训练曲线稳定性与 held-out Brier。若方差降了而最终 Brier 不升，说明瓶颈在预测能力，不在评估噪声。</li>
+<li><strong>科学域差距</strong>：假设科学域落后是因为科学训练数据/工具不足。把科学样本从 6,500 扩到 3 万、加入检索与实验设计工具、提高测试时推理预算，看 SciPredict 与自建科学 split。若规模和工具都上了仍追不上 Astra 6.3，说明差距来自基础模型知识或题目性质，不是方法问题。</li>
+<li><strong>通用能力回退</strong>：假设回退来自数据分布太窄。在混合域 RL 里掺 10–20% 的通用指令/推理数据，同时监测 ForecastBench、HLE-Diamond 与主评测。若通用能力回来了但主评测下降，说明存在 trade-off，不是纯数据混合问题。</li>
+<li><strong>写作惩罚的校准</strong>：假设 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>λ</mi><mo>=</mo><mn>0.02</mn></mrow><annotation encoding="application/x-tex">\lambda=0.02</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault">λ</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:0.64444em;vertical-align:0em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">0</span><span class="mord">2</span></span></span></span> 对两个模型族都合适。按模型扫 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>λ</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>0</mn><mo separator="true">,</mo><mn>0.01</mn><mo separator="true">,</mo><mn>0.02</mn><mo separator="true">,</mo><mn>0.03</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lambda\in\{0,0.01,0.02,0.03\}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.73354em;vertical-align:-0.0391em;"></span><span class="mord mathdefault">λ</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">0</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">0</span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">0</span><span class="mord">.</span><span class="mord">0</span><span class="mord">3</span><span class="mclose">}</span></span></span></span>，并单独去掉「not_clearly_explained」一条，观察违规率、解释违规率与 Brier skill。若去掉该条后 Brier 不变而解释违规率下降，说明惩罚设计本身在制造新问题。</li>
+</ol>
+<hr />
+<h2 id="7️⃣-最后总结"><a class="markdownIt-Anchor" href="#7️⃣-最后总结"></a> 7️⃣ 最后总结</h2>
+<p>Decision Assistants 值得读的地方不在模型规模，而在它怎么定义「长文预测」的分数：把不可验证的文本拆成「读者能否用这段文字答对关于后果的选择题」，于是 RL 有了一个跟事后事实对齐、且鼓励说真话的奖励。证据最强的一环是替代评测——只训练长文，直接答选择题也涨了 20.6%，说明学到的是后果推理，不只是文体。最大的空白也很清楚：所有分数都来自 LLM 读者和 LLM 出的选择题，没有任何真人数据；科学域差距没追上，OOD 上还有回退。我的判断是，<span class="mark-strong">这篇把「决策助手」做成了一个可训练、可复现的形式化，但没有证明它真的帮你做出更好的决定</span>——前者已经站住，后者要等一场纵向人类研究。</p>
+<hr />
+<h2 id="8️⃣-三句速记"><a class="markdownIt-Anchor" href="#8️⃣-三句速记"></a> 8️⃣ 三句速记</h2>
+
+<details class="callout" data-callout="summary" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">点开展开</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ol>
+<li><strong>把决策拆成后果预测加用户偏好</strong>：模型只学「会发生什么」，不替你选。</li>
+<li><strong>Reader Outcome Rewards</strong>：读者模型只读长文预测去答隐藏选择题，Brier skill 当 RL 奖励；写作质量用第二个读者回合的小额罚金保住。</li>
+<li><strong>证据与边界</strong>：Qwen 4 35B 主评测 Brier 0.228 → 0.361，直接答选择题也涨 20.6%；但没有人类研究，科学域落后、OOD 有回退。</li>
+</ol>
+</div></details>
+</div>
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0%E4%B8%8E%E5%90%8E%E8%AE%AD%E7%BB%83/" class="category-chain-item">强化学习与后训练</a>
+  
+  
+    <span>></span>
+    
+  <a href="/categories/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0%E4%B8%8E%E5%90%8E%E8%AE%AD%E7%BB%83/Paper/" class="category-chain-item">Paper</a>
+  
+  
+
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Paper%E7%B2%BE%E8%AF%BB/" class="print-no-link">#Paper精读</a>
+      
+        <a href="/tags/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/" class="print-no-link">#强化学习</a>
+      
+        <a href="/tags/%E5%A5%96%E5%8A%B1%E8%AE%BE%E8%AE%A1/" class="print-no-link">#奖励设计</a>
+      
+        <a href="/tags/%E5%86%B3%E7%AD%96%E9%A2%84%E6%B5%8B/" class="print-no-link">#决策预测</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Paper精读｜Decision Assistants</div>
+      <div>https://yyhchen.github.io/2026/12/24/paper-decision-assistants/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>yhchen</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月24日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/24/paper-taming-reward-seeking-in-inkling-2-small-and-mini/" title="Paper精读｜Taming Reward Seeking in Inkling 2 Small and Mini">
+                        <span class="hidden-mobile">Paper精读｜Taming Reward Seeking in Inkling 2 Small and Mini</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+    <div id="giscus" class="giscus"></div>
+    <script type="text/javascript">
+      Fluid.utils.loadComments('#giscus', function() {
+        var options = {"repo":"yyhchen/yyhchen.github.io","repo-id":"R_kgDOOM2UlQ","category":"Announcements","category-id":"DIC_kwDOOM2Ulc4DMOTk","theme-light":"light","theme-dark":"transparent_dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN","strict":0,"loading":"lazy"};
+        var attributes = {};
+        for (let option in options) {
+          if (!option.startsWith('theme-')) {
+            var key = option.startsWith('data-') ? option : 'data-' + option;
+            attributes[key] = options[option];
+          }
+        }
+        var light = 'light';
+        var dark = 'transparent_dark';
+        window.GiscusThemeLight = light;
+        window.GiscusThemeDark = dark;
+        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
+        for (let attribute in attributes) {
+          var value = attributes[attribute];
+          if (value === undefined || value === null || value === '') {
+            delete attributes[attribute];
+          }
+        }
+        var s = document.createElement('script');
+        s.setAttribute('src', 'https://giscus.app/client.js');
+        s.setAttribute('crossorigin', 'anonymous');
+        for (let attribute in attributes) {
+          s.setAttribute(attribute, attributes[attribute]);
+        }
+        var ss = document.getElementsByTagName('script');
+        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
+        e.parentNode.insertBefore(s, e.nextSibling);
+      });
+    </script>
+    <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://yyhchen.github.io/" target="_blank" rel="nofollow noopener"><span>yhchen design</span></a> <i class="iconfont icon-code"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>based Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/blog-home.js"></script>
+<script src="/js/blog-archive.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
