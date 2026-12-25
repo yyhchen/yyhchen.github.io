@@ -1,0 +1,1405 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon-32x32.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="yhchen">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="把从像素行动重拆为三层控制栈：语言模型写程序、程序调有界技能、模型写的守卫每步反应、固定 shield 只拒绝；Fast 在 RoboDojo 42 任务上 39.59 对 33.95、OSWorld 361 任务 59.4% 对 46.4%，编译技能程序的 Max 在 34 个非 Open 任务上到 72.12 Score &#x2F; 64.58% SR，但不是在线 agent 也不是消融对照。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Paper精读｜The Harness: One Agent Harness for Anything that Acts">
+<meta property="og:url" content="https://yyhchen.github.io/2026/12/25/paper-the-harness-one-agent-harness-for-anything-that-acts/index.html">
+<meta property="og:site_name" content="yhchen&#39;s blog">
+<meta property="og:description" content="把从像素行动重拆为三层控制栈：语言模型写程序、程序调有界技能、模型写的守卫每步反应、固定 shield 只拒绝；Fast 在 RoboDojo 42 任务上 39.59 对 33.95、OSWorld 361 任务 59.4% 对 46.4%，编译技能程序的 Max 在 34 个非 Open 任务上到 72.12 Score &#x2F; 64.58% SR，但不是在线 agent 也不是消融对照。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://yyhchen.github.io/img/the-harness-one-agent-harness-for-anything-that-acts/img_cf3301f8531dc3b303669b92bd12aef9ccacc67216c486e6e05ca83756e553c4.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/the-harness-one-agent-harness-for-anything-that-acts/img_fd1126f5a2b66035002467e0264eeb4c7b750c2f7f6c571de8e043de64e1f3a2.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/the-harness-one-agent-harness-for-anything-that-acts/img_abf9ebf1c607e469ebc7bf1d590febdf48ce5ffde42493b14e09b1920e402077.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/the-harness-one-agent-harness-for-anything-that-acts/img_7e605864333f0af57a84b1d287d86f8f3a9684860b1b6cc2d4f096a07d8e6dd1.png">
+<meta property="og:image" content="https://yyhchen.github.io/img/the-harness-one-agent-harness-for-anything-that-acts/img_eb56085b514b8a27b4944a91503de813a2b3cb7e0b4e21a59ef5bdfbbbc58f3f.png">
+<meta property="article:published_time" content="2026-12-25T05:50:00.000Z">
+<meta property="article:modified_time" content="2026-12-25T05:50:00.000Z">
+<meta property="article:author" content="yhchen">
+<meta property="article:tag" content="Paper精读">
+<meta property="article:tag" content="具身智能">
+<meta property="article:tag" content="Agent">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yyhchen.github.io/img/the-harness-one-agent-harness-for-anything-that-acts/img_cf3301f8531dc3b303669b92bd12aef9ccacc67216c486e6e05ca83756e553c4.png">
+  
+  
+  
+  <title>Paper精读｜The Harness: One Agent Harness for Anything that Acts - yhchen&#39;s blog</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/paper-reading.css">
+<link rel="stylesheet" href="/css/blog-redesign.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"yyhchen.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":50,"cursorChar":"_","loop":false,"scope":["home"]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<!-- hexo injector head_end start -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hexo-math@4.0.0/dist/style.css">
+<!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 30vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>yhchen&#39;s blog</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>主页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/paper-reading/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>专题目录</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>足迹·论文库</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/the-harness-one-agent-harness-for-anything-that-acts/img_cf3301f8531dc3b303669b92bd12aef9ccacc67216c486e6e05ca83756e553c4.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.45)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Paper精读｜The Harness: One Agent Harness for Anything that Acts</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-25 13:50" pubdate>
+          2026-12-25 13:50:00
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          8.9k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          74 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar category-bar" style="margin-right: -1rem">
+    
+
+
+
+
+
+<div class="category-list">
+  
+  
+    
+    
+    
+    <div class="category row nomargin-x">
+      <a class="category-item 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="智能体与Harness"
+        id="heading-2ea67f00efc10b35155f366a42dd3333" role="tab" data-toggle="collapse" href="#collapse-2ea67f00efc10b35155f366a42dd3333"
+        aria-expanded="true"
+      >
+        智能体与Harness
+        <span class="list-group-count">(25)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-2ea67f00efc10b35155f366a42dd3333"
+           role="tabpanel" aria-labelledby="heading-2ea67f00efc10b35155f366a42dd3333">
+        
+        
+          
+          
+  <div class="category-post-list">
+    
+    
+  </div>
+
+          
+  
+    
+    
+    
+    <div class="category-sub row nomargin-x">
+      <a class="category-subitem 
+          list-group-item category-item-action col-10 col-md-11 col-xm-11" title="Paper"
+        id="heading-d0a662a5235ecde30739fe50cf0de830" role="tab" data-toggle="collapse" href="#collapse-d0a662a5235ecde30739fe50cf0de830"
+        aria-expanded="true"
+      >
+        Paper
+        <span class="list-group-count">(25)</span>
+        <i class="iconfont icon-arrowright"></i>
+      </a>
+      
+      <div class="category-collapse collapse show" id="collapse-d0a662a5235ecde30739fe50cf0de830"
+           role="tabpanel" aria-labelledby="heading-d0a662a5235ecde30739fe50cf0de830">
+        
+        
+          
+  <div class="category-post-list">
+    
+    
+      
+      
+        <a href="/2026/12/25/paper-the-harness-one-agent-harness-for-anything-that-acts/" title="Paper精读｜The Harness: One Agent Harness for Anything that Acts"
+           class="list-group-item list-group-item-action
+           active">
+          <span class="category-post">Paper精读｜The Harness: One Agent Harness for Anything that Acts</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/18/paper-scaling-agentic-discovery-reveals-anomalous-biological-phenomena/" title="Paper精读｜Scaling agentic discovery reveals anomalous biological phenomena"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Scaling agentic discovery reveals anomalous biological phenomena</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/10/paper-sail-rl-supervising-diffusion-reinforcement-learning-with-agents-in-the-loop/" title="Paper精读｜SAIL-RL: Supervising Diffusion Reinforcement Learning with Agents in the Loop"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SAIL-RL: Supervising Diffusion Reinforcement Learning with Agents in the Loop</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/07/paper-agentic-data-curation-coding-agents-can-train-policies-to-privileged-code-success-rates/" title="Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/12/06/paper-auto-configuring-scientific-simulators-with-lightweight-coding-agent-adapters/" title="Paper精读｜Auto-Configuring Scientific Simulators with Lightweight Coding-Agent Adapters"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Auto-Configuring Scientific Simulators with Lightweight Coding-Agent Adapters</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/27/paper-agentic-longlive-asynchronous-agentic-memory-for-long-video-generation/" title="Paper精读｜Agentic LongLive: Asynchronous Agentic Memory for Long Video Generation"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Agentic LongLive: Asynchronous Agentic Memory for Long Video Generation</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/20/paper-a-society-of-ai-scientists/" title="Paper精读｜A Society of AI Scientists"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜A Society of AI Scientists</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/11/19/paper-stream-of-belief-eliciting-collective-intelligence-through-latent-belief-dynamics/" title="Paper精读｜Stream of Belief: Eliciting Collective Intelligence through Latent Belief Dynamics"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Stream of Belief: Eliciting Collective Intelligence through Latent Belief Dynamics</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/14/paper-the-last-ai-built-by-humans-toward-genuine-recursive-self-improvement/" title="Paper精读｜The Last AI Built by Humans: Toward Genuine Recursive Self-Improvement"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜The Last AI Built by Humans: Toward Genuine Recursive Self-Improvement</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/09/paper-continual-learning-mechanisms-compose-for-long-horizon-memorization/" title="Paper精读｜Continual Learning Mechanisms Compose for Long-Horizon Memorization"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Continual Learning Mechanisms Compose for Long-Horizon Memorization</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/04/paper-harness-of-harness-multi-day-autonomous-software-development-with-continual-improvement/" title="Paper精读｜Harness-of-Harness: Multi-Day Autonomous Software Development with Continual Improvement"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Harness-of-Harness: Multi-Day Autonomous Software Development with Continual Improvement</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/09/03/paper-whale-a-simple-recipe-for-joint-harness-weight-optimization/" title="Paper精读｜WHALE: A Simple Recipe for Joint Harness–Weight Optimization"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜WHALE: A Simple Recipe for Joint Harness–Weight Optimization</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/30/paper-wikiskill-compiling-agent-experience-into-persistent-knowledge-for-skill-evolution/" title="Paper精读｜WikiSkill: Compiling Agent Experience into Persistent Knowledge for Skill Evolution"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜WikiSkill: Compiling Agent Experience into Persistent Knowledge for Skill Evolution</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/27/paper-prime-agent-a-self-improving-rlm-harness/" title="Paper精读｜Prime Agent: A Self-Improving RLM Harness"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Prime Agent: A Self-Improving RLM Harness</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/26/paper-envharness-awakening-static-worlds-for-agent-learning/" title="Paper精读｜EnvHarness: Awakening Static Worlds for Agent Learning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜EnvHarness: Awakening Static Worlds for Agent Learning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/14/paper-why-does-claude-md-keep-growing-catastrophic-remembering-in-agentic-coding/" title="Paper精读｜Why Does CLAUDE.md Keep Growing? Catastrophic Remembering in Agentic Coding"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Why Does CLAUDE.md Keep Growing? Catastrophic Remembering in Agentic Coding</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/11/paper-llmrouter-unified-infrastructure-for-developing-evaluating-and-deploying-llm-routers/" title="Paper精读｜LLMRouter: Unified Infrastructure for Developing, Evaluating, and Deploying LLM Routers"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜LLMRouter: Unified Infrastructure for Developing, Evaluating, and Deploying LLM Routers</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/10/paper-argus-a-general-purpose-agentic-runtime-for-long-horizon-reasoning/" title="Paper精读｜Argus: A General-Purpose Agentic Runtime for Long-Horizon Reasoning"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Argus: A General-Purpose Agentic Runtime for Long-Horizon Reasoning</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/07/paper-longhorizon-harness-advancing-long-horizon-agents-for-real-world-tasks/" title="Paper精读｜LongHorizon-Harness: Advancing Long-Horizon Agents for Real-World Tasks"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜LongHorizon-Harness: Advancing Long-Horizon Agents for Real-World Tasks</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/08/04/paper-memharness-memory-is-reconstructed-not-replayed/" title="Paper精读｜MemHarness: Memory Is Reconstructed, Not Replayed"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜MemHarness: Memory Is Reconstructed, Not Replayed</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/25/paper-arex-towards-a-recursively-self-improving-agent-for-deep-research/" title="Paper精读｜AREX: Towards a Recursively Self-Improving Agent for Deep Research"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜AREX: Towards a Recursively Self-Improving Agent for Deep Research</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/24/paper-language-model-harnesses-are-compositional-generalizers/" title="Paper精读｜Language model harnesses are compositional generalizers"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Language model harnesses are compositional generalizers</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/07/08/paper-harness-engineering-for-self-improvement/" title="Paper精读｜Harness Engineering for Self-Improvement"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜Harness Engineering for Self-Improvement</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/06/16/paper-harnessx-a-composable-adaptive-and-evolvable-agent-harness-foundry/" title="Paper精读｜HarnessX: A Composable, Adaptive, and Evolvable Agent Harness Foundry"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜HarnessX: A Composable, Adaptive, and Evolvable Agent Harness Foundry</span>
+        </a>
+      
+    
+      
+      
+        <a href="/2026/05/10/paper-skillos-learning-skill-curation-for-self-evolving-agents/" title="Paper精读｜SkillOS: Learning Skill Curation for Self-Evolving Agents"
+           class="list-group-item list-group-item-action
+           ">
+          <span class="category-post">Paper精读｜SkillOS: Learning Skill Curation for Self-Evolving Agents</span>
+        </a>
+      
+    
+  </div>
+
+        
+      </div>
+    </div>
+  
+        
+      </div>
+    </div>
+  
+</div>
+
+
+  </aside>
+
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Paper精读｜The Harness: One Agent Harness for Anything that Acts</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <div class="paper-reading">
+<nav class="post-breadcrumb" aria-label="文章位置">
+      <a href="&#x2F;">首页</a>
+      <span class="bc-sep">/</span>
+      <a href="&#x2F;#cat&#x3D;papers">论文精读</a>
+      <span class="bc-sep">/</span>
+      <a class="bc-current" href="&#x2F;#cat&#x3D;agents">智能体与Harness</a>
+      <span class="bc-kind is-paper">论文精读</span>
+    </nav>
+<h1 id="paper精读the-harness-one-agent-harness-for-anything-that-acts"><a class="markdownIt-Anchor" href="#paper精读the-harness-one-agent-harness-for-anything-that-acts"></a> Paper精读｜The Harness: One Agent Harness for Anything that Acts</h1>
+
+<div class="callout" data-callout="abstract">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">一句话结论</div>
+</div>
+<div class="callout-content"><p><span class="mark-strong">把&quot;从像素行动&quot;重新拆成三层控制栈：语言模型只写程序，程序组合有界技能，守卫每步反应，底下是一块只拒绝的固定 shield；决策按代码 → 学习策略 → 语言模型的代价顺序分配。</span>Fast 在 RoboDojo 42 个任务上到 <span class="mark-number">39.59 Score</span>（Simate-beta 单独 33.95），在 OSWorld 361 个任务上 <span class="mark-number">59.4%</span> 成功（GUI-Owl-1.5-32B 单独 46.4%）；编译技能程序的 Max 在 34 个非 Open 任务上到 <span class="mark-number">72.12 Score / 64.58% SR</span>、运行时零 LLM 调用，但它不是消融对照，也不是在线 agent 的成绩。</p>
+</div></div>
+<details class="callout" data-callout="cite" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-quote"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+</div>
+<div class="callout-title-inner">论文信息（点开折叠）</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ul>
+<li><strong>论文标题</strong>：The Harness: One Agent Harness for Anything that Acts</li>
+<li><strong>arXiv</strong>：2612.39739v1（2026-12-23）</li>
+<li><strong>链接</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.39739">https://arxiv.org/abs/2612.39739</a></li>
+<li><strong>代码</strong>：<a target="_blank" rel="noopener" href="https://github.com/EvolvingLMMs-Lab/the-harness">https://github.com/EvolvingLMMs-Lab/the-harness</a></li>
+<li><strong>作者</strong>：Sihan Xu, Zilin Wang, Hui Shen, Zhengjie Xu, Weiyang Jin, Yuwei Niu, Ye Li, Jiechen Zhang, Yinpei Dai, Yunhao Luo, Wenhao Chai, Xuweiyi Chen, Ziwei Liu, Stella X. Yu</li>
+<li><strong>机构</strong>：University of Michigan / Nanyang Technological University / EPFL / Princeton University / University of Virginia / LMMs-Lab</li>
+<li><strong>日期</strong>：2026-12-23</li>
+<li><strong>阅读范围</strong>：正文 §1–§6 + 附录 A–Q（实验协议、部署设置、低层 API、消融配置、逐任务表、Minecraft 细节、成本口径）</li>
+</ul>
+</div></details><hr />
+<h2 id="论文分类标注"><a class="markdownIt-Anchor" href="#论文分类标注"></a> 论文分类标注</h2>
+<ul>
+<li><strong>研究类型</strong>：Agent 系统与平台论文（harness 架构 + 仿真/桌面/游戏评测），不引入新训练算法</li>
+<li><strong>领域归属</strong>：LLM Agent &gt; 具身与 computer-use agent &gt; 分层控制与工具运行时</li>
+<li><strong>方法学标签</strong>：程序化策略、有界执行、反应层守卫、固定安全 shield、配置化平台、冻结经验库</li>
+<li><strong>贡献落点</strong>：agent runtime / 编排 / 工具与技能接口（不是评测协议，也不是训练方法）</li>
+<li><strong>与笔记库的关系</strong>：与 EnvHarness、HarnessX、LongHorizon-Harness、Harness-of-Harness 同属&quot;harness 作为系统层&quot;的谱系；本文把 harness 的契约具体到控制频率与拒绝语义</li>
+</ul>
+<hr />
+<h2 id="1️⃣-论文想解决什么问题"><a class="markdownIt-Anchor" href="#1️⃣-论文想解决什么问题"></a> 1️⃣ 论文想解决什么问题</h2>
+<p>这一节要回答：为什么&quot;从像素行动&quot;的两条路会在同一个地方互补地摔倒。</p>
+<p>第一条路是训一个端到端动作模型：机器人上的 VLA（vision-language-action model，视觉—语言—动作模型）、桌面上把截图映射到点击和击键的 GUI 动作模型。它们快、便宜、在训练分布里很准，但技能边界就是训练数据的边界。第二条路是把前沿基础模型放进循环、每个动作都问它一次。它见得多，但每一步纠正都要等一次模型调用。</p>
+<p>论文用 RoboDojo 的两组数字把这种互补失败摆出来：一个让前沿模型直接选末端目标的系统（RoboProbe，GPT-6-Astra）在开放式任务上领先所有训练出来的策略，但在 precision 任务上只有 <span class="mark-number">12.7</span>、long-horizon 上只有 21.5，同期最强训练策略分别是 43.0 和 57.8；它在实体机器人上的评测还因为反复发出不安全动作被叫停。电脑那一侧反过来：训练过的 GUI 模型一秒内出动作，却只在自己训过的应用和任务里有效；前沿模型每点一次都付一次调用、几秒延迟和一份账单。</p>
+<p>作者对这个分工有一个明确解释：<span class="mark-strong">这不是模型能力问题，是控制架构问题</span>。控制论早有分层：决策层决定做什么，序列层执行技能，反应层以高频闭环校正。让基础模型选每一个动作，等于把三层压进决策层，每次纠正都要等模型回话；训练出来的动作模型没有决策层，技能在训练数据尽头就停了；古典分层系统够稳却不通用，因为每层的程序都是工程师写的。新的条件是：前沿模型已经是能用的 coding agent，站在最上面的 agent 可以<strong>写</strong>下面几层要跑的程序与守卫，并在代码够不着的地方调用一个学习到的策略。</p>
+<p>贯穿全文的例子是 <span class="mark-entity">RoboDojo</span> 的 <code>arrange_largest_number</code>：看四块数字牌（8、0、1、5），把它们排到垫子上组成最大的数 8510。训练出来的策略读不出牌面数字，前沿模型读得出却不太会摆——这条任务天然要求分工：模型读数字、写一段定位程序，剩下的摆放整个交给 VLA。这个例子在方法部分会走完整流程，在实验部分能对上分数。</p>
+<p><img src="/img/the-harness-one-agent-harness-for-anything-that-acts/img_cf3301f8531dc3b303669b92bd12aef9ccacc67216c486e6e05ca83756e553c4.png" srcset="/img/loading.gif" lazyload alt="Figure 2：四种控制分工的对比" /></p>
+<p><em>图注：四种&quot;谁来决定&quot;。(a) 策略单独跑：LLM never；(b) LLM 直接行动：每次动作都调用，学不到技能；© 固定技能词汇表：(d) The Harness 只在事件上问模型，同时保留学习技能、能组合新行为、能不经 LLM 反应（图下半是每条方案在一个 episode 里谁在决策的分段条）。</em></p>
+
+<div class="callout" data-callout="ed-quote">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">作者的判断</div>
+</div>
+<div class="callout-content"><p>训练出来的动作模型没有决策层，前沿模型则把三层都压成了决策层；两者的失败互为镜像。</p>
+</div></div><hr />
+<h2 id="2️⃣-核心洞察"><a class="markdownIt-Anchor" href="#2️⃣-核心洞察"></a> 2️⃣ 核心洞察</h2>
+
+<div class="callout" data-callout="important">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+</div>
+<div class="callout-title-inner">四条核心洞察</div>
+</div>
+<div class="callout-content"><p></p>
+<ol>
+<li><strong>分层的依据是决策频率，不是模块划分。</strong> guard 判定 0.006 ms、跟随控制器 1.8 ms/帧、控制周期 40 ms，而一次模型决策的中位数是 34.2 s。</li>
+<li><strong>决策按代价排序：代码 → 学习策略 → 语言模型。</strong> 事件先给当前程序的 handler，handler 解决不了才升级给模型。</li>
+<li><strong>同一个模型，换 harness 就是换策略。</strong> 策略写成 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>π</mi><mo>=</mo><mo stretchy="false">(</mo><mi>M</mi><mo separator="true">,</mo><mi>H</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\pi=(M,H)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.08125em;">H</span><span class="mclose">)</span></span></span></span>：<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span></span></span></span> 权重永不更新，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.08125em;">H</span></span></span></span> 决定什么时候问它、允许它做什么、它的决定怎么变成命令。</li>
+<li><strong>学习必须在评测前冻结。</strong> 经验库有内容哈希，配置加载后库变了，运行时直接拒绝开局；评测过程中绝不自适应。</li>
+</ol>
+</div></div><p>三条核心洞察的份量在这一节里先交代：第一层靠 0.006 ms / 1.8 ms / 40 ms / 34.2 s 这组数字站住——把&quot;要不要停&quot;留给模型，等于让一个 40 ms 的闭环等 34 秒，三层存在的意义是让每个问题由能以那个速度回答的层来回答。后面三条各自对应方法里的一段机制。</p>
+<p><img src="/img/the-harness-one-agent-harness-for-anything-that-acts/img_fd1126f5a2b66035002467e0264eeb4c7b750c2f7f6c571de8e043de64e1f3a2.png" srcset="/img/loading.gif" lazyload alt="Figure 1：The Harness 的总体结构" /></p>
+<p><em>图注：左侧是配置给定的部分（模型与技能、固定 shield），右侧是模型写的部分（程序、守卫与控制器），中间是三层栈；底部同一套栈实例化到机器人、电脑和游戏。</em></p>
+<hr />
+<h2 id="3️⃣-方法解读"><a class="markdownIt-Anchor" href="#3️⃣-方法解读"></a> 3️⃣ 方法解读</h2>
+<h3 id="组件-1三层控制栈与有界执行"><a class="markdownIt-Anchor" href="#组件-1三层控制栈与有界执行"></a> 组件 1：三层控制栈与有界执行</h3>
+<p><strong>是什么。</strong> 把&quot;一个 policy 走一个 episode&quot;重定义为三层：上层在决策点写程序（回合开始、程序结束、有事件上报到顶层时）；中层是程序组合的有界执行；底层是每个控制步都跑的反应层。一次有界执行是一个五元组：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>e</mi><mo>=</mo><mo stretchy="false">(</mo><mi>σ</mi><mo separator="true">,</mo><mtext> </mtext><mi>θ</mi><mo separator="true">,</mo><mtext> </mtext><mi>T</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">Ω</mi><mo separator="true">,</mo><mtext> </mtext><mi>φ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">e = (\sigma,\ \theta,\ T,\ \Omega,\ \varphi)
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">e</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord mathdefault" style="margin-right:0.02778em;">θ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord">Ω</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord mathdefault">φ</span><span class="mclose">)</span></span></span></span></span></p>
+<p><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span></span></span></span> 是技能，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">θ</span></span></span></span> 是参数，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.13889em;">T</span></span></span></span> 是秒数上限，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">\Omega</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Ω</span></span></span></span> 是作用域（机器人上一块工作区；电脑上一个应用、一个目录或一组域名），<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>φ</mi></mrow><annotation encoding="application/x-tex">\varphi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">φ</span></span></span></span> 是提前结束的谓词。</p>
+<blockquote>
+<p>人话：每次调用技能都带四道保险——多久、在哪、何时停；越过任何一条，它带着一个事件退回来，而不是无声地走下去。</p>
+</blockquote>
+<p><strong>为什么需要。</strong> 没有 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.13889em;">T</span></span></span></span> 和 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">\Omega</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Ω</span></span></span></span>，模型写错一个循环就能把回合耗光、或在任务目录之外乱动；没有 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>φ</mi></mrow><annotation encoding="application/x-tex">\varphi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">φ</span></span></span></span>，技能只能跑完固定时长，看到&quot;已经放好了&quot;也停不下来。没有事件就没有归因：程序不知道一次执行为什么结束，就不知道该重试、换技能还是上报。</p>
+<p><strong>怎么做。</strong> 每次有界执行结束都产出一个事件（completed、predicate satisfied、timeout、scope exit、guard triggered、policy stalled、command rejected）加一条 trace。事件先给当前程序的 handler（<code>on(event, handler)</code>，不查模型），没有 handler 能解决才进入下一次决策点的历史 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>h</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">h_k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.84444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>：指令、最近图像、重新测量的状态报告、以前的程序与 trace、未解决的事件。</p>
+<p><strong>代价。</strong> 多了一层协议要维护；每个技能都要实现 scope/T/predicate 的语义；程序出错要通过事件系统才被看见。作者接受这个代价，换的是&quot;每一个决定都由能以那个速度做决定的层来做&quot;。</p>
+<h3 id="组件-2程序-三类技能与路由"><a class="markdownIt-Anchor" href="#组件-2程序-三类技能与路由"></a> 组件 2：程序、三类技能与路由</h3>
+<p><strong>是什么。</strong> 程序是普通 Python，把有界执行串起来并注册 handler。技能有三个来源：解析式技能（机器人上分割、指点、标定投影、抓取规划、逆运动学、避障运动规划；电脑上 shell、文件与应用接口、accessibility tree 查询、GUI grounding）、学习技能（<code>run_policy</code> 把任意一个被服务的 VLA、world-action model 或 GUI 动作模型当作有界执行来跑；<code>predict_future</code> 问 world-action model 某候选动作的结果）、agent 自己写的技能（回合中定义，或加进技能库）。</p>
+<p><strong>为什么需要。</strong> 解析式技能覆盖&quot;经典方法就能稳定做对&quot;的部分，学习技能补&quot;很难编程&quot;的部分（比如从任意桌面乱局里抓起一个碗），agent 写的技能补&quot;任务特有、一次性&quot;的部分。三者都在同一个执行模型里，路由才能只按能力描述走。</p>
+<p><strong>怎么做。</strong> 每个学习策略带一份能力描述：哪类任务做得可靠、哪类部分做、哪类根本不行——描述里绝不出现 benchmark 任务名。第一个程序据此三选一：整个任务交给策略（A）、交给策略后自己收尾（C）、只用自己的技能（B）。运行时把这批分工<strong>按指令文本</strong>强制住，不看任务名：VLA 是在整任务、从起始位姿、用任务自己的指令上训的，所以&quot;新鲜一跑&quot;只允许从起始位姿开始，手臂停滞就结束；计数按压、缺数字或运算符、把数字牌排成最大数、把指定物体抬 10 cm、按类别分拣静物，这些&quot;它读不了&quot;的任务留给代码，选反了会被改回来。交出去的那个程序单元用掉整回合剩余的墙钟时间（最多 5400 s），其他程序单元只给 1800 s；GUI 动作模型收到一个子目标（比如填完一个对话框），步数预算用完或屏幕不再变化就停。<code>arrange_largest_number</code> 正好落在这条规则上：<code>locate</code> 读牌面属于&quot;代码能读的&quot;，摆放属于&quot;交给策略的&quot;。</p>
+<p><strong>代价。</strong> 能力描述本身有成本：每个新策略都要在开发回合上量出&quot;可靠 / 部分 / 不行&quot;的边界，而这份描述就是路由依据，写得含糊就会选错路。交给策略之后&quot;后续动作被拒绝&quot;是个硬约束，程序必须提前想清楚谁收尾。</p>
+<h3 id="组件-3反应层模型写的守卫与控制器"><a class="markdownIt-Anchor" href="#组件-3反应层模型写的守卫与控制器"></a> 组件 3：反应层——模型写的守卫与控制器</h3>
+<p><strong>是什么。</strong> 每个控制步都会跑、由模型写的代码层。API 是 <code>when(predicate, action)</code>（动作可以是 stop、hold、open_gripper，或抛一个事件）、<code>watch(signal, low, high)</code>（信号出范围就抛事件）、<code>run_controller(fn, hz)</code>（模型写的反馈控制器，比如朝移动物体做视觉伺服）。</p>
+<p><strong>为什么需要。</strong> 这是整篇论文最核心的赌注：如果所有&quot;每步校正&quot;都要问模型，闭环周期就被模型延迟锁死。附录 D 的实测把差距摆清楚了：guard 判定 0.006 ms、跟随控制器 1.8 ms/帧、控制周期 40 ms、一次模型决策中位数 34.2 s。在 <code>general_pickup</code> 上脚本化地让张开的夹爪从物体上方 10 cm 一路降到桌面下 3 cm：有 guard（下行停止就停臂）时 9 个布局全部在接触后两拍内结束；没有 guard 时 10 个布局全部跑到技能报&quot;手臂被卡&quot;，中位数晚 14 拍（0.56 s），结束时关节误差 0.07–0.24 rad。</p>
+<p><strong>怎么做。</strong> 这层代码必须是观测与自身状态的纯函数：不得查模型、不得读写文件、不得联网，每拍 20 ms 内跑完，违反就停机器人并抛 <code>REACTIVE_FAULT</code>。这条限制把反应层的响应时间锁在控制周期内（40 ms），而不是模型延迟内。</p>
+<p><strong>代价。</strong> 模型写的代码在无人监督下运行，限时和 shield 只能限制它的影响范围，写坏的控制器照样能浪费一个回合；20 ms 的预算也限制了这层能算多复杂的东西。</p>
+
+<div class="callout" data-callout="ed-warning">
+<div class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+</div>
+<div class="callout-title-inner">这一层的证据缺口</div>
+</div>
+<div class="callout-content"><p>RoboDojo 的默认 agent 一个 guard 都没写：136 个全系统回合里 handler 没有解决过任何事件、verifier 每回合只被调用 0.1 次。所以主表的机器人增益不能用来说明反应层的贡献（作者自己把它列成 Finding 2）。</p>
+</div></div><h3 id="组件-4固定安全-shield"><a class="markdownIt-Anchor" href="#组件-4固定安全-shield"></a> 组件 4：固定安全 shield</h3>
+<p><strong>是什么。</strong> 一块<strong>非学习、不可改</strong>的检查器，跑在 worker 里、在运行模型代码的进程之外，对每个命令做通过 / 拒绝判断，不管命令来自哪一层。</p>
+<p><strong>为什么需要。</strong> 前三层都是模型写的，模型会写错，策略也会发出离谱动作。shield 是唯一不由内容生成方控制的层。作者在这里做了一个我认为对的取舍：<strong>只拒绝，不改写</strong>。</p>
+<p><strong>怎么做。</strong> 机器人上拒绝的是&quot;只可能是 bug&quot;或&quot;做了就回不去&quot;的命令：格式错的命令、关节位置超限、末端出工作区、以及从一个被接受的命令到下一个命令的跳变超过一个控制周期内任何真实运动都做不出的量（这个 embodiment 的配置是 0.3 rad / 0.25 m）。电脑上拒绝屏幕外的输入、任务目录外的删除、改系统设置、发消息或支付、导航到允许域名之外。被拒绝的命令以原因事件结束这次执行，其余命令原样通过。</p>
+<p><strong>代价。</strong> 为什么不顺手把速度、加速度上限也管了？消融给了答案：一个同时强制速度/加速度界的 shield 把 G0.5 单独跑从 46.4 压到 17.1（七个开发任务），因为学习策略的动作分布本来就不符合这套界；只拒绝的 shield 下它跑 47.2。机器人没有力传感，接触力不在检查范围里——作者在局限里明说。</p>
+<h3 id="组件-5配置即接口与冻结的经验库"><a class="markdownIt-Anchor" href="#组件-5配置即接口与冻结的经验库"></a> 组件 5：配置即接口，与冻结的经验库</h3>
+<p><strong>是什么。</strong> 平台把&quot;跑什么&quot;全部变成配置文件：模型文件绑定 program writer / 图像问答 / verifier 三个角色；服务清单把一个学习策略、world-action model、感知模型或 MCP 工具变成一个技能（XPolicyLab 50 多个机器人策略，任意一个加一份文件就成 <code>run_policy</code>）；embodiment profile 配机器人或电脑的 worker、技能和 shield；worker adapter 接 benchmark，把评测藏在 worker 里、对 agent 不可见。每次运行记录解析后的配置和内容哈希。</p>
+<p><strong>为什么需要。</strong> 换模型、换策略、换环境若都要改代码，&quot;同一个 harness 跑任何东西&quot;就只是口号。附录 L 的账：加一个语言模型 1 个文件 4–7 行；加一个学习策略 1 个文件 20–55 行；加 benchmark 2 个文件 360 行；加&quot;电脑&quot;这整类新 embodiment 14 个文件 1187 行，共享 harness 0 行。</p>
+<p><strong>怎么做（学习侧）。</strong> 开发回合里，每回合之后反思步骤最多提一个候选（≤600 字的 note、≤1200 字的 memory、一个技能、一个 guard/controller），候选只在其他开发种子上涨分才进库；库由内容哈希标识，配置加载后库变了运行时拒绝开局。论文里的实际结果极克制：三轮每轮最多验两个候选，18 个候选只留了 1 条 note。</p>
+<p><strong>代价。</strong> 这套协议把学习限制在&quot;能被小样本验证的离散条目&quot;上，不能改模型、做不了连续优化；好处是任何进库的东西都能被单独归因。</p>
+<h3 id="组件之间怎么连"><a class="markdownIt-Anchor" href="#组件之间怎么连"></a> 组件之间怎么连</h3>
+<p>一回合的完整路径：</p>
+<ol>
+<li>指令 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">\ell</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord">ℓ</span></span></span></span> 进来，上层拿 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>h</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">h_1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.84444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>（指令 + 最近图像 + 重新测量的状态）做第一次决策，写程序 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>p</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">p_1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+<li>程序的第一条动作一般是 <code>start(strategy, kind)</code>，从策略的能力描述里选 A/B/C；之后每个 <code>run_policy</code> / <code>locate</code> / <code>pick</code> 都变成一次有界执行 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>e</mi></mrow><annotation encoding="application/x-tex">e</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">e</span></span></span></span>，带着 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>σ</mi><mo separator="true">,</mo><mi>θ</mi><mo separator="true">,</mo><mi>T</mi><mo separator="true">,</mo><mi mathvariant="normal">Ω</mi><mo separator="true">,</mo><mi>φ</mi></mrow><annotation encoding="application/x-tex">\sigma,\theta,T,\Omega,\varphi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8888799999999999em;vertical-align:-0.19444em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">θ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">Ω</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault">φ</span></span></span></span> 下到中层。</li>
+<li>中层每 40 ms 一拍：反应层评估当前活跃的 guard、算控制器输出，把命令交给 shield。接受就执行，拒绝就结束这次执行，带原因事件返回。</li>
+<li>执行结束（不论哪种原因）产生事件 + trace；事件先给本程序 handler，解决了就继续，没解决就回到上层、成为 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>h</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">h_k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.84444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 的一部分，触发下一次 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>p</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">p_k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。</li>
+<li>回合结束 <code>finish()</code>，双臂回到起始位姿；下一回合从新 kernel、新工作区开始。</li>
+</ol>
+<p>把 <code>arrange_largest_number</code> 放进去：<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>h</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">h_1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.84444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.30110799999999993em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 里是指令和相机图，第一次 LLM 调用写 <code>obs = get_observation(); loc = locate(obs, &quot;blue number 8; blue number 0; ...&quot;)</code>（读牌面，走解析式技能），第二次调用写 <code>start(&quot;C&quot;, &quot;arrange the number tiles in order on the pad to form the largest number&quot;)</code>（交给 <span class="mark-entity">Simate-β</span>，策略跑到回合结束）；两次调用、0.002 美元，时间线上是 LLM 7 s → code 12 s → LLM 21 s → Simate-β 21 s（Figure 3）。</p>
+<p><img src="/img/the-harness-one-agent-harness-for-anything-that-acts/img_abf9ebf1c607e469ebc7bf1d590febdf48ce5ffde42493b14e09b1920e402077.png" srcset="/img/loading.gif" lazyload alt="Figure 3：两步模型调用解一个 RoboDojo 回合" /></p>
+<p><em>图注：<code>arrange_largest_number</code> 上两次模型调用就够。第一次读四个数字（圈是 <code>locate</code> 找到的牌），第二次用 strategy C 把任务交给 Simate-β；下方 “Who decides” 条把模型时间、代码时间、策略时间分开（仿真在模型调用期间暂停）。</em></p>
+<p>数据形状也具体：机器人 25 Hz 控制周期、14 维关节向量、3 路 RGB（头部 + 左右腕）、每回合最多 30 次模型调用、单回合 5400 s；电脑是截图（评测时不给 accessibility tree）、最多 30 次调用、单次模型调用 120 s 超时。</p>
+<hr />
+<h2 id="关键公式与推导"><a class="markdownIt-Anchor" href="#关键公式与推导"></a> 关键公式与推导</h2>
+<p>这篇论文没有定理，但有三个把结构钉住的式子，值得逐一看清。</p>
+<p><strong>策略的分解</strong>（§3.1）：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>π</mi><mo>=</mo><mo stretchy="false">(</mo><mi>M</mi><mo separator="true">,</mo><mtext> </mtext><mi>H</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\pi = (M,\ H)
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord mathdefault" style="margin-right:0.08125em;">H</span><span class="mclose">)</span></span></span></span></span></p>
+<p><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span></span></span></span> 是预训练基础模型，权重从不更新；<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.08125em;">H</span></span></span></span> 是 harness，决定什么时候问 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span></span></span></span>、允许它做什么、它的决定怎么变成命令。论文原话：两个用同一个模型的 harness 策略之间的一切差异，包括动作接口、技能、反应行为、记忆，都属于 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.08125em;">H</span></span></span></span>。</p>
+<blockquote>
+<p>人话：发动机不换，换的是变速箱和方向盘；论文说所有能改的东西都在变速箱这一侧。</p>
+</blockquote>
+<p><strong>一次执行的五元组</strong>（§3.1）：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>e</mi><mo>=</mo><mo stretchy="false">(</mo><mi>σ</mi><mo separator="true">,</mo><mtext> </mtext><mi>θ</mi><mo separator="true">,</mo><mtext> </mtext><mi>T</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">Ω</mi><mo separator="true">,</mo><mtext> </mtext><mi>φ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">e = (\sigma,\ \theta,\ T,\ \Omega,\ \varphi)
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">e</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord mathdefault" style="margin-right:0.02778em;">θ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord">Ω</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord mathdefault">φ</span><span class="mclose">)</span></span></span></span></span></p>
+<p><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span></span></span></span> 技能，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">θ</span></span></span></span> 参数，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.13889em;">T</span></span></span></span> 最大秒数，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">Ω</mi></mrow><annotation encoding="application/x-tex">\Omega</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord">Ω</span></span></span></span> 作用域，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>φ</mi></mrow><annotation encoding="application/x-tex">\varphi</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord mathdefault">φ</span></span></span></span> 提前终止谓词。执行结束时一定带一个事件（completed / predicate satisfied / timeout / scope exit / guard triggered / policy stalled / command rejected）和一条 trace。</p>
+<blockquote>
+<p>人话：把&quot;技能&quot;拆成可审计的五个字段——谁、带什么参数、多久、在哪、何时停；缺了字段，一次执行既结束不了也说不清为什么结束。</p>
+</blockquote>
+<p><strong>决策点的转移</strong>（§3.2）：</p>
+<p><span class="katex-display"><span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>p</mi><mi>k</mi></msub><mo>=</mo><mi>M</mi><mo stretchy="false">(</mo><msub><mi>h</mi><mi>k</mi></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>h</mi><mi>k</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mi mathvariant="normal">ℓ</mi><mo separator="true">,</mo><mtext> recent images</mtext><mo separator="true">,</mo><mtext> re-measured state</mtext><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">{</mo><msub><mi>p</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mtext>trace</mtext><mi>j</mi></msub><msub><mo stretchy="false">}</mo><mrow><mi>j</mi><mo>&lt;</mo><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>U</mi><mi>k</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p_k = M(h_k),\qquad h_k = (\ell,\ \text{recent images},\ \text{re-measured state},\ \{p_j,\ \text{trace}_j\}_{j&lt;k},\ U_k)
+</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span><span class="mopen">(</span><span class="mord"><span class="mord mathdefault">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace" style="margin-right:2em;"></span><span class="mord"><span class="mord mathdefault">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1.036108em;vertical-align:-0.286108em;"></span><span class="mopen">(</span><span class="mord">ℓ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord text"><span class="mord">recent images</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord text"><span class="mord">re-measured state</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mopen">{</span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.311664em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.05724em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord"><span class="mord text"><span class="mord">trace</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.311664em;"><span style="top:-2.5500000000000003em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.05724em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mclose"><span class="mclose">}</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361079999999999em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathdefault mtight" style="margin-right:0.05724em;">j</span><span class="mrel mtight">&lt;</span><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.286108em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mspace"> </span><span class="mord"><span class="mord mathdefault" style="margin-right:0.10903em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.10903em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span></p>
+<p><span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03148em;">k</span></span></span></span> 是决策点序号，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">\ell</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.69444em;vertical-align:0em;"></span><span class="mord">ℓ</span></span></span></span> 是指令，<span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>U</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">U_k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.10903em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.10903em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是还没被 handler 解决的事件集合。模型每次返回一个程序 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>p</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">p_k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.19444em;"></span><span class="mord"><span class="mord mathdefault">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，不是单个动作。</p>
+<blockquote>
+<p>人话：模型只在&quot;程序写完了&quot;或&quot;有事件没人管&quot;时被叫到；它给的是下一步怎么做的一段代码，不是一个动作。</p>
+</blockquote>
+<p>事件升级规则写在 §3.2 的正文里：若存在能解决 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>e</mi></mrow><annotation encoding="application/x-tex">e</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">e</span></span></span></span> 的 handler，就在当前层解决；否则 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>e</mi></mrow><annotation encoding="application/x-tex">e</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">e</span></span></span></span> 进入 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msub><mi>U</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">U_k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.83333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathdefault" style="margin-right:0.10903em;">U</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.33610799999999996em;"><span style="top:-2.5500000000000003em;margin-left:-0.10903em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathdefault mtight" style="margin-right:0.03148em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，随下一次决策上报给 <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span></span></span></span>。这条规则保证事件不会无声消失，也不会每件小事都惊动模型。</p>
+<hr />
+<h2 id="4️⃣-实验部分怎么读"><a class="markdownIt-Anchor" href="#4️⃣-实验部分怎么读"></a> 4️⃣ 实验部分怎么读</h2>
+<h3 id="实验设置"><a class="markdownIt-Anchor" href="#实验设置"></a> 实验设置</h3>
+<p><strong>Benchmarks。</strong> <span class="mark-entity">RoboDojo</span>：42 个仿真双臂任务，五个能力维度——Generalization 12、Precision 8、Long-Horizon 8、Memory 6、Open 8；每任务 50 回合，报 Score（过程奖励均值缩放到 100）与 SR（成功率），按维度不加权平均。<span class="mark-entity">OSWorld</span>-Verified：361 个桌面任务（20 个开发 + 341 个 held-out），按域分层，排除服务器够不到的网站；OSWorld 2.1 加长桌面任务、部分给分。Minecraft：Java 1.16.1（Easy），未见过的种子，空背包。</p>
+<p><strong>协议。</strong> 每个配置评测前冻结、记内容哈希。agent 只拿 benchmark 官方 client 给的东西：RoboDojo 上是指令、相机图像、关节位置、末端位姿和上一个夹爪命令（无深度、无任务名、无步数上限、无任务文件、无成功检查器、无种子、无 sim 状态）；OSWorld 上是指令 + 截图（无 accessibility tree）。每回合从新 kernel / 工作区开始，电脑从新 VM 或容器开始。对比配置跑同一批 layout；经验库在 pack 0 的 layout 上长、在 pack 1 上评。<strong>每个配置只跑一次。</strong></p>
+<p><strong>预算。</strong> Fast：DeepSeek V4.1 Flash（medium effort）跑所有模型角色 + Simate-beta 公开 checkpoint；GUI 策略 GUI-Owl-1.5-32B；每回合 30 次模型调用；单回合 5400 s，单个程序单元 1800 s（交给策略的那个单元除外）。Max：<span class="mark-entity">HarnessTree</span>（ARX-X5）打包编译好的 Python 技能程序 + 外部 SAM 3 HTTP 服务 + 14 维关节控制，无 VLA checkpoint，运行时零 LLM 调用；只在 34 个非 Open 任务上、seed 3、单次评。</p>
+<p><strong>基线。</strong> 主基线是它包住的那个学习策略在同协议下单独跑（RoboDojo 上 Simate-beta 的 2026-10-14 leaderboard；OSWorld 上 GUI-Owl-1.5-32B）；第二个基线是语言模型直接行动（RoboDojo 上 RoboProbe 直控；OSWorld 上自己的 prompt agent）。</p>
+<h3 id="核心结果"><a class="markdownIt-Anchor" href="#核心结果"></a> 核心结果</h3>
+<p><strong>Q1：harness 有没有超过它包住的策略，代价是多少？</strong></p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>设置</strong></th>
+<th><strong>基线（单独跑）</strong></th>
+<th><strong>The Harness</strong></th>
+<th><strong>差值</strong></th>
+<th><strong>位置</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RoboDojo Fast（42 任务 5 维）Score / SR</td>
+<td>33.95 / 27.96</td>
+<td><strong>39.59 / 33.54</strong></td>
+<td>+5.64</td>
+<td>Table 4 / 15</td>
+</tr>
+<tr>
+<td>RoboDojo Max（34 个非 Open，seed 3）Score / SR</td>
+<td>–</td>
+<td><strong>72.12 / 64.58%</strong></td>
+<td>对 Fast 同 34 任务的 45.35 / 37.95</td>
+<td>Table 5</td>
+</tr>
+<tr>
+<td>OSWorld Fast 成功率（361 任务）</td>
+<td>46.40%（GUI-Owl）</td>
+<td><strong>59.36%</strong></td>
+<td>+12.96 pp</td>
+<td>Table 4</td>
+</tr>
+<tr>
+<td>OSWorld 2.1 Fast Score（95.2 次调用、0.05 美元）</td>
+<td>1.2（策略）/ 3.42（LM）</td>
+<td><strong>9.6</strong></td>
+<td>+8.4</td>
+<td>Table 4</td>
+</tr>
+<tr>
+<td>Minecraft（Java 1.16.1 Easy）</td>
+<td>–</td>
+<td><strong>46:02 通关、0 死、0 指令</strong></td>
+<td>–</td>
+<td>Table 6</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fast 的开销是每回合 3.3 次模型调用、0.006 美元。按维度拆：Generalization 35.09→36.69，Precision 34.35→37.02，Long-Horizon 57.84→59.81，Memory 33.33→<strong>47.89</strong>，Open 9.12→<strong>16.54</strong>——增益几乎全部来自 Memory 和 Open 两维，前三维各只涨 1.6–2.7。逐任务看：12 个任务更高、30 个持平、<span class="mark-strong">0 个更低</span>（Table 17），平均每任务 +4.8；涨得最多的是策略&quot;读不了&quot;的任务：<code>press_by_number</code> 0.67→88，<code>solve_equation</code> 0→46，<code>arrange_largest_number</code> 11.40→25.30，<code>general_pickup</code> 49.33→58。</p>
+<p>Max 按维度：Generalization 67.57 / 62.33%，Precision 72.22 / <strong>69.25%</strong>（超过人类遥操的 68.06 / 64.00%），Long-Horizon 74.12 / 52.75%，Memory 74.55 / 74.00%；4 维均值 72.12 / 64.58%（按任务不加权 71.44 / 63.8%）。Generalization 的 Standard vs Random 拆分是 75.25 / 70.00% 对 59.90 / 54.67%——同一个 Max，把场景随机化就掉 <span class="mark-number">15.35 分</span>。</p>
+<p><strong>Minecraft。</strong> 从 49 条笔记、12 个技能（中途长出第 13 个）、20 节点反射行为树出发，Claude Fable 5.2（medium）在未见种子上 46 分 02 秒通关，0 死、0 游戏指令，共 128 次模型调用、14.40 美元。模型回复中位 2.25 s（均值 3.58、最大 23.75），模型写的程序在 94.0% 的游戏时间里都在跑，模型自己在回复的时间占 15.1%（有重叠）；行为树按中位 47 ms 的周期跑了 58,829 拍（目标 50 ms，只有 113 拍迟到），触发 33 次（占游戏时间 2.3%、64.6 s）：18 次 eat、7 次 e_fball、4 次 melee、3 次 shot、1 次 end；条件到动作的中位延迟 <span class="mark-number">0.001 s</span>。受控危险试验（Table 7，每种 10 次）：空树 0/50 存活；手写树 23/50；长出来的树 39/50（摔落 10/10、敌对生物 9/10、龙息 10/10、溺水 10/10；岩浆对三者都是 0/10）。</p>
+<p><img src="/img/the-harness-one-agent-harness-for-anything-that-acts/img_7e605864333f0af57a84b1d287d86f8f3a9684860b1b6cc2d4f096a07d8e6dd1.png" srcset="/img/loading.gif" lazyload alt="Figure 7：Minecraft 完整通关与反射躲避" /></p>
+<p><em>图注：(a) 六帧通关序列：2:37 铁工具、11:00 进下界、24:30 烈焰棒、43:48 末地传送门、45:20 末影龙战、46:15 击杀；(b) 44:56 龙战里 <code>e_fball</code> 在 0.001 s 内察觉火球与龙息并闪避，随后把控制权交回运行中的程序。</em></p>
+<p><img src="/img/the-harness-one-agent-harness-for-anything-that-acts/img_eb56085b514b8a27b4944a91503de813a2b3cb7e0b4e21a59ef5bdfbbbc58f3f.png" srcset="/img/loading.gif" lazyload alt="Figure 6：RoboDojo 总览对比" /></p>
+<p><em>图注：Fast（39.59，每回合 0.006 美元）比 Simate-β 高 5.64，与 Anthropic 自报的 Claude Opus 5.5（39.4）持平；Max（72.12，34 个非 Open 任务、64.58% SR、0 次运行时 LLM 调用）超过 Fable 5.2 的 64.9，接近人类遥操的 80.42。Max 为 seed 3、4 维非 Open 平均，Open 任务待补。</em></p>
+<h3 id="消融与公平性"><a class="markdownIt-Anchor" href="#消融与公平性"></a> 消融与公平性</h3>
+<p><strong>接口梯子（Table 8，Fast 的消融；8 个 RoboDojo 对比任务，不是 Max）。</strong></p>
+<div class="paper-table-scroll" role="region" aria-label="论文表格" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>配置</strong></th>
+<th><strong>有学习策略</strong></th>
+<th><strong>RoboDojo（8 任务）</strong></th>
+<th><strong>OSWorld（361）</strong></th>
+<th><strong>OSWorld 2.1</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 策略单独跑</td>
+<td>✓</td>
+<td>41.6</td>
+<td>46.4</td>
+<td>1.2</td>
+</tr>
+<tr>
+<td>R0 LM 直接行动</td>
+<td>✗</td>
+<td>2.99</td>
+<td>34.0</td>
+<td>3.4</td>
+</tr>
+<tr>
+<td>R1 固定技能词汇表，每调用一步</td>
+<td>✓</td>
+<td>28.2</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>R2 程序，无学习技能</td>
+<td>✗</td>
+<td>10.7</td>
+<td>56.6</td>
+<td>12.3</td>
+</tr>
+<tr>
+<td>R4 全系统（Fast）</td>
+<td>✓</td>
+<td>46.0</td>
+<td>59.4</td>
+<td>11.7</td>
+</tr>
+</tbody>
+</table></div>
+<p>这张表最值钱的一行是 R1=28.2：一个包含学习策略的固定技能词汇表，比策略单独跑（41.6）还低，因为每个动作都要付一次模型调用；把同样的技能放进程序里（R4=46.0）才反超。机器人上学习策略承担了对比子集的大头（L1 41.6）：没有它的 R2 只有 10.7（每回合 20.3 次调用），在 make_toast、pour、packing 上拿 0。电脑上反过来，没有 GUI 模型的 R2 已经 56.6，R4 只高 2.8 个点；R2 对 R4 是 43 个任务更好、33 个更差，落在运行之间的波动里（GUI 模型单独在同样的 20 个开发任务上三次分别解了 10、11、13 个）。</p>
+<p>作者自己挑明两件事：<span class="mark-strong">RoboDojo 的默认 agent 一个 guard 都没写</span>——136 个全系统回合里 handler 没有解决过任何事件、verifier 每回合只被调用 0.1 次——所以机器人的主表增益<strong>不能</strong>用来说明&quot;模型写的反应层有用&quot;（Finding 2）。Max 也明确不是消融对照：“两层之间的差异不是任何一层或任何技能的因果估计”。</p>
+<p><strong>模型与策略的单组件替换（Table 9，Fast，8 个机器人任务；换模型的对比用 layout 0–7，DeepSeek 行是全协议均值）。</strong></p>
+<ul>
+<li>语言模型：DeepSeek V4.1 Flash 46.0 / 0.006 美元 / 3.3 次；Grok 4.7（low effort）43.0 / 0.110 美元 / 4.4 次；Qwen3.5-397B-A17B 28.9 / 0.077 美元 / 6.5 次。换更贵的思考模型没有更好，但贵 13–18 倍。</li>
+<li>学习策略：Simate-beta 41.6→46.0（+4.4）；GalaxeaVLA G0.5 25.0→32.3（+7.3）；GUI-Owl-1.5-32B 46.4→59.4（+13.0）；UI-TARS-1.5-7B 28.6→56.5（+27.9）。OSWorld 上 harness 只在 5 个回合（换 UI-TARS 后 3 个）/361 个回合里调用 GUI 模型——增益来自程序，不是来自策略。</li>
+</ul>
+<p><strong>经验库（Table 10）。</strong> 一个剥掉经验的弱 harness（prompt 从 31k 字符缩到 10k）在 20 个未见 layout 上是 25.4；加一个冻结库（18 个候选里留下的 1 条 note）到 40.8，恢复到与全 agent（75.8）差距的 31%。这条 note 让 make_toast 从 16.2 到 52.5（全 agent 57.5），每回合模型调用从 24.1 降到 13.4；在 press_by_number 上恢复 0%——那题靠的是作者从自己早先运行里写下的一条规则（确认按钮跟着每张牌的按压走，而不是只在最后按），失败的 trace 里看不出来，三轮 6 个候选一个都没加上。从全 agent 出发养库则无效：37.4 对 37.6（35 个配对 layout）。</p>
+<p><strong>反应层与安全（§4.7、附录 D/K）。</strong> guard 判定 0.006 ms、控制器 1.8 ms/帧；上文的接触急停实验；属性测试生成 50,049 条命令，非法命令前送 0 条、合法命令被改 0 条；4/4 故障注入场景都停住了机器人；桌面运行里 shield 拦下 61/13,939（OSWorld）和 202/23,100（OSWorld 2.1）个输入步。</p>
+<p><strong>公平性上几处硬伤，作者自己写着：</strong> 每个配置只跑一次；Fast 的 RoboDojo 基线是 leaderboard 数字（维护者硬件、三 pack 平均）；Max 单种子；对比 Claude Opus 5.5（39.4）和 Fable 5.2（64.9）是 Anthropic 自报的&quot;max effort&quot;数字，不同协议；0.006 美元不含学习策略与感知服务的 GPU 时间（附录 P）。</p>
+<h3 id="训练细节"><a class="markdownIt-Anchor" href="#训练细节"></a> 训练细节</h3>
+<p>没有训练：<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.68333em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span></span></span></span> 冻结，学习策略用公开发布的 checkpoint（Simate-beta 是 RoboDojo 演示上训的，作者在局限里点名&quot;跟训练无关方法比较时要注意&quot;）。经验库的生成有具体数字：反思模型温度 0.3、每次最多一个候选、note ≤600 字符、memory ≤1200 字符、代码必须能解析且只定义一个带 docstring 的 public 函数、每轮最多验 2 个候选、在 6 个配对 layout 上多加 2 个成功才保留。成本口径是 provider 报的输入 / 缓存输入 / 输出 token × 当时公布的价格，不含自有机器的 GPU 时间。代码与工作流已放 GitHub。</p>
+<hr />
+<h2 id="5️⃣-学术评价"><a class="markdownIt-Anchor" href="#5️⃣-学术评价"></a> 5️⃣ 学术评价</h2>
+<p><strong>优点：</strong></p>
+<ol>
+<li><span class="mark-strong">把&quot;分层&quot;写成了可执行契约。</span> <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>π</mi><mo>=</mo><mo stretchy="false">(</mo><mi>M</mi><mo separator="true">,</mo><mi>H</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\pi=(M,H)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault" style="margin-right:0.03588em;">π</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.10903em;">M</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.08125em;">H</span><span class="mclose">)</span></span></span></span>、<span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>e</mi><mo>=</mo><mo stretchy="false">(</mo><mi>σ</mi><mo separator="true">,</mo><mi>θ</mi><mo separator="true">,</mo><mi>T</mi><mo separator="true">,</mo><mi mathvariant="normal">Ω</mi><mo separator="true">,</mo><mi>φ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">e=(\sigma,\theta,T,\Omega,\varphi)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.43056em;vertical-align:0em;"></span><span class="mord mathdefault">e</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2777777777777778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathdefault" style="margin-right:0.03588em;">σ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.02778em;">θ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault" style="margin-right:0.13889em;">T</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord">Ω</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.16666666666666666em;"></span><span class="mord mathdefault">φ</span><span class="mclose">)</span></span></span></span>、事件枚举、升级规则、shield 的拒绝语义，五件东西都不依赖具体 embodiment（Table 3 把机器人 / 电脑的观测、命令、技能、scope、shield 规则逐项对齐）；加&quot;电脑&quot;这整类 embodiment 用 14 个文件、1187 行、共享 harness 0 行——generality 有一个可数的证据。</li>
+<li><span class="mark-strong">Fast 的数字是受控的。</span> 同协议、同 layout、策略单独跑当基线：33.95→39.59，12 个任务更好、30 个持平、0 个更差，3.3 次调用、0.006 美元；OSWorld 46.4%→59.4%。过程里没有任何一步用到 benchmark 任务名（路由按指令文本强制）。</li>
+<li><span class="mark-strong">作者把不能声称的东西写清楚了。</span> Max 不是消融对照、带 Agent Track 残余、8 个 Open 任务没做、单种子；RoboDojo 的 136 个回合里 0 个 guard，反应层的贡献没被主表证明；OSWorld 的 R2–R4 差异在运行间波动里。这种自我暴露让剩下能立住的结论更可信。</li>
+<li><span class="mark-strong">反事实做得具体。</span> R1 的 28.2 说明&quot;固定词汇表每步问模型&quot;比策略单独跑还差；R2 的 10.7 说明&quot;只有程序没有学习技能&quot;在机器人上几乎归零；shield 的 46.4→17.1 说明&quot;强制速度/加速度界&quot;会打坏策略的分布，所以只拒绝。</li>
+</ol>
+<p><strong>局限：</strong></p>
+<ol>
+<li><span class="mark-strong">摘要最响的数字来自一个不是&quot;在线 agent&quot;的配置。</span> 72.12 / 64.58% 的 Max 是编译好的 Python 技能程序，由评测方的 Detail Description 选一个冻结程序来执行，无 VLA、零运行时 LLM 调用，单 seed、34/42 任务；论文自己说它有&quot;instruction-selected complete task programs, private early-stop, and calibration priors&quot;的结构性 Agent Track 残余。它测的是&quot;每任务编好程序 + SAM 3 + 关节控制能做到多高&quot;，不是&quot;一个编码 agent 在线能做多好&quot;。能代表本方法的在线数字是 39.59。</li>
+<li><span class="mark-strong">主机制在机器人主表里没被检验。</span> 反应层是整篇论文的概念核心，但 <span class="mark-entity">RoboDojo</span> 的 Fast agent 一个 guard 都没写（136 个回合 handler 解决 0 事件）；反应层的证据只有脚本化接触实验与 Minecraft 危险试验。Table 8 的 R4 事实上等于 R3。</li>
+<li><span class="mark-strong">统计强度薄。</span> 每个配置一次运行，没有种子方差或置信区间；OSWorld 上 R2 与 R4 差 2.8 个点，作者自己说落在三次重复运行的波动（20 个任务里 10/11/13）里；RoboDojo 基线与部分对比来自 leaderboard（不同硬件、不同平均方式）；Fable / Opus 的数字是厂商自报。Table 4 的 OSWorld 2.1 是 9.6、Table 8 的 R4 却写 11.7，原文没有解释这处差别。</li>
+<li><span class="mark-strong">机器人上的增益窄。</span> 39.59 对 33.95 里，Memory +14.56、Open +7.42 贡献了大头，Generalization / Precision / Long-Horizon 只 +1.6~2.7；30 个任务持平。策略本身训在 RoboDojo 演示上，子集里&quot;学习策略承担大部分&quot;（L1 41.6 对 R4 46.0），所以这 +5.64 更像&quot;在策略基础上补了一点读数字、算数、按键&quot;，不是通用性机制。</li>
+<li><span class="mark-strong">成本口径不含 GPU。</span> 0.006 美元/回合是模型 token 账单；学习策略（Simate-beta 14 GB 显存的服务）和 SAM 3 的推理都算在自有机器的成本之外。</li>
+</ol>
+<p><strong>分析者的待验证疑问：</strong></p>
+<ul>
+<li>Max 的 Standard vs Random 掉 15.35 分说明编译程序对场景随机化敏感；一个在线编码 agent 若在 random split 上被要求解题，还能不能到 72 这一档？这决定 72.12 是&quot;技能程序上限&quot;还是&quot;这条路线&quot;的上限。</li>
+<li>若在 RoboDojo 上强制 agent 写 guard（接触、滑落、卡臂三类），R4 会不会高出 46.0 一截？现有数据回答不了。</li>
+<li>语言模型换强没有带来更高分（Grok low effort 43.0 低于 DeepSeek 46.0）；换成 high effort 会怎样，未报告。</li>
+</ul>
+<hr />
+<h2 id="6️⃣-局限与可扩展方向"><a class="markdownIt-Anchor" href="#6️⃣-局限与可扩展方向"></a> 6️⃣ 局限与可扩展方向</h2>
+<ol>
+<li><strong>假设：模型写的反应层在真机任务里也有贡献。</strong> 改变：在 RoboDojo 上强制为 contact / slip / stall 写 guard，对比同配置不写 guard；看 SR、每回合调用数、平均回合时长。若 SR 不升反降或只在脚本化实验里有效，那这层只在控制频率上是真收益，在任务成功率上不是。</li>
+<li><strong>假设：Max 的 72.12 代表这条路线可达的上限。</strong> 改变：在 random split（Table 18 的测法）上评 Max，并去掉评测方 Detail Description 的程序选择、改成在线选程序；看 Score 掉多少。若掉到接近 Fast，72.12 就是&quot;每任务编译程序&quot;的上限，不是 agent 的上限。</li>
+<li><strong>假设：harness 的增益不是测试时算力堆出来的。</strong> 改变：把 LM 直接行动的预算拉到与 harness 同美元（约 3.3 次调用等价）或同 token；看两条臂的差距。若同预算下差距消失，架构论证被削弱。</li>
+<li><strong>假设：多跑几次的方差不会吃掉结论。</strong> 改变：Fast 三个种子重跑 RoboDojo 42 任务与 OSWorld 361 任务，报 mean±std；若 +5.64 或 +13 pp 落在方差内，主结论不成立。</li>
+<li><strong>假设：学习策略的依赖是必要的。</strong> 改变：把 Simate-beta 换成更弱的策略或去掉（已是 R2），再加一档&quot;程序 + 弱策略&quot;；看它能否在 make_toast / pour 上从 0 抬起来。若抬不起来，说明&quot;学习技能&quot;这档才是承重墙。</li>
+</ol>
+<hr />
+<h2 id="7️⃣-最后总结"><a class="markdownIt-Anchor" href="#7️⃣-最后总结"></a> 7️⃣ 最后总结</h2>
+<p>这篇论文的贡献不在某个数字，而在一个可执行的架构主张：把&quot;从像素行动&quot;拆成上层写程序、中层跑有界技能（含学习策略）、底层模型写的高频守卫、最底下固定的拒绝式 shield，并让决策按代码 → 策略 → 模型的代价顺序走。最有说服力的证据是两个环境上的受控对比：RoboDojo 39.59 对 33.95（12 赢 30 平 0 输），OSWorld 59.4% 对 46.4%，而且电脑上的增益明显来自程序而不是 GUI 策略。最弱的两处要一并记住：摘要里最响的 72.12 是一个编译程序的上限、不是在线 agent；而概念核心的反应层，在机器人主表里根本没有被触发过。对做 agent 系统的人，这篇的价值是那套契约（五个字段的有界执行、事件升级、只拒绝的 shield）和它诚实的边界，不是 72 这个数。</p>
+<hr />
+<h2 id="8️⃣-三句速记"><a class="markdownIt-Anchor" href="#8️⃣-三句速记"></a> 8️⃣ 三句速记</h2>
+
+<details class="callout" data-callout="summary" data-callout-fold="-">
+<summary class="callout-title">
+<div class="callout-title-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+</div>
+<div class="callout-title-inner">点开展开</div>
+<div class="callout-fold"></div>
+</summary>
+<div class="callout-content"><p></p>
+<ol>
+<li>
+<p><strong>决策按代价排序——代码 → 学习策略 → 语言模型；事件只有 handler 解决不了才升级给模型。</strong></p>
+</li>
+<li>
+<p><strong>Fast：RoboDojo 39.59 对 Simate-beta 33.95（3.3 次调用、0.006 美元/回合，12 赢 30 平 0 输）；OSWorld 59.4% 对 46.4%，而 GUI 策略在 361 个回合里只被叫了 5 次——电脑上的活是程序干的。</strong></p>
+</li>
+<li>
+<p><strong>72.12 / 64.58% 的 Max 是&quot;编译好的技能程序 + SAM 3 + 关节控制&quot;的上限，单种子、34 个非 Open 任务、带 Agent Track 残余；消融证明的是程序层与学习技能，不是反应层（RoboDojo 默认 agent 0 个 guard）。</strong></p>
+</li>
+</ol>
+</div></details>
+</div>
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E6%99%BA%E8%83%BD%E4%BD%93%E4%B8%8EHarness/" class="category-chain-item">智能体与Harness</a>
+  
+  
+    <span>></span>
+    
+  <a href="/categories/%E6%99%BA%E8%83%BD%E4%BD%93%E4%B8%8EHarness/Paper/" class="category-chain-item">Paper</a>
+  
+  
+
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Paper%E7%B2%BE%E8%AF%BB/" class="print-no-link">#Paper精读</a>
+      
+        <a href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/" class="print-no-link">#具身智能</a>
+      
+        <a href="/tags/Agent/" class="print-no-link">#Agent</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Paper精读｜The Harness: One Agent Harness for Anything that Acts</div>
+      <div>https://yyhchen.github.io/2026/12/25/paper-the-harness-one-agent-harness-for-anything-that-acts/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>yhchen</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月25日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/24/paper-decision-assistants/" title="Paper精读｜Decision Assistants">
+                        <span class="hidden-mobile">Paper精读｜Decision Assistants</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+    <div id="giscus" class="giscus"></div>
+    <script type="text/javascript">
+      Fluid.utils.loadComments('#giscus', function() {
+        var options = {"repo":"yyhchen/yyhchen.github.io","repo-id":"R_kgDOOM2UlQ","category":"Announcements","category-id":"DIC_kwDOOM2Ulc4DMOTk","theme-light":"light","theme-dark":"transparent_dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN","strict":0,"loading":"lazy"};
+        var attributes = {};
+        for (let option in options) {
+          if (!option.startsWith('theme-')) {
+            var key = option.startsWith('data-') ? option : 'data-' + option;
+            attributes[key] = options[option];
+          }
+        }
+        var light = 'light';
+        var dark = 'transparent_dark';
+        window.GiscusThemeLight = light;
+        window.GiscusThemeDark = dark;
+        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
+        for (let attribute in attributes) {
+          var value = attributes[attribute];
+          if (value === undefined || value === null || value === '') {
+            delete attributes[attribute];
+          }
+        }
+        var s = document.createElement('script');
+        s.setAttribute('src', 'https://giscus.app/client.js');
+        s.setAttribute('crossorigin', 'anonymous');
+        for (let attribute in attributes) {
+          s.setAttribute(attribute, attributes[attribute]);
+        }
+        var ss = document.getElementsByTagName('script');
+        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
+        e.parentNode.insertBefore(s, e.nextSibling);
+      });
+    </script>
+    <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://yyhchen.github.io/" target="_blank" rel="nofollow noopener"><span>yhchen design</span></a> <i class="iconfont icon-code"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>based Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/blog-home.js"></script>
+<script src="/js/blog-archive.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
